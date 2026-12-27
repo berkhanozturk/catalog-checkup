@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -81,17 +81,21 @@ No. It makes no outside requests at all.
 
 = A product is listed but I don't want to change it =
 
-Tips are only suggestions and do not count as problems. A product with only tips shows as "OK".
+Tips are only suggestions and do not count as problems. If a kind of tip does not matter for your shop, for example because you leave out prices on purpose, open it and click "Hide this tip". Hidden tips are listed at the bottom of the report, where you can show them again. Problems and warnings cannot be hidden.
 
 = What is removed when I delete the plugin? =
 
-The stored results (one hidden field per product) and the time of the last check. Your products are not touched.
+The stored results (one hidden field per product), the time of the last check and the list of hidden tips. Your products are not touched.
 
 == Screenshots ==
 
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: hide a kind of tip that does not matter for your shop. Hidden tips are listed at the bottom of the report and can be shown again.
+* Problems and warnings cannot be hidden.
 
 = 1.3.0 =
 * A clearer report: it starts with how your shop is doing, then groups what was found into problems, warnings and tips.

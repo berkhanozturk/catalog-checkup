@@ -15,6 +15,9 @@ class CATALOGCHECKUP_Admin {
 	/** Admin page slug. */
 	const PAGE = 'catalog-checkup';
 
+	/** Option holding the kinds of tips the shop owner does not want to see. */
+	const HIDDEN_OPTION = 'catalogcheckup_hidden_tips';
+
 	/** Products checked per request. */
 	const BATCH = 20;
 
@@ -26,6 +29,7 @@ class CATALOGCHECKUP_Admin {
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'wp_ajax_catalogcheckup_ids', array( __CLASS__, 'ajax_ids' ) );
 		add_action( 'wp_ajax_catalogcheckup_batch', array( __CLASS__, 'ajax_batch' ) );
+		add_action( 'admin_post_catalogcheckup_tip', array( __CLASS__, 'save_tip' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( CATALOGCHECKUP_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -84,6 +88,75 @@ class CATALOGCHECKUP_Admin {
 	}
 
 	/**
+	 * The kinds of tips that are hidden. Only tips: a problem or warning always stays visible.
+	 *
+	 * @return string[]
+	 */
+	public static function hidden() {
+		$codes = CATALOGCHECKUP_Rules::codes();
+		$out   = array();
+		foreach ( (array) get_option( self::HIDDEN_OPTION, array() ) as $code ) {
+			if ( is_string( $code ) && isset( $codes[ $code ] ) && 'info' === $codes[ $code ] ) {
+				$out[ $code ] = $code;
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * Hide a kind of tip, or show it again.
+	 *
+	 * @param string $code Issue code.
+	 * @param bool   $hide Hide it?
+	 * @return bool False when it is not a tip.
+	 */
+	public static function set_hidden( $code, $hide ) {
+		$codes = CATALOGCHECKUP_Rules::codes();
+		if ( ! isset( $codes[ $code ] ) || 'info' !== $codes[ $code ] ) {
+			return false;
+		}
+		$hidden = array_diff( self::hidden(), array( $code ) );
+		if ( $hide ) {
+			$hidden[] = $code;
+		}
+		update_option( self::HIDDEN_OPTION, array_values( $hidden ), false );
+		return true;
+	}
+
+	/**
+	 * The "Hide this tip" and "Show again" buttons.
+	 */
+	public static function save_tip() {
+		check_admin_referer( 'catalogcheckup_tip' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'catalog-checkup' ), '', array( 'response' => 403 ) );
+		}
+		$hide = ! empty( $_POST['hide'] );
+		self::set_hidden( isset( $_POST['tip'] ) ? sanitize_key( $_POST['tip'] ) : '', $hide );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) . ( $hide ? '#catalogcheckup-hidden' : '' ) );
+		exit;
+	}
+
+	/**
+	 * A button that hides a tip or shows it again.
+	 *
+	 * @param string $code  Issue code.
+	 * @param bool   $hide  Hide it?
+	 * @param string $label Text of the button.
+	 */
+	private static function tip_button( $code, $hide, $label ) {
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="catalogcheckup_tip">
+			<input type="hidden" name="tip" value="<?php echo esc_attr( $code ); ?>">
+			<input type="hidden" name="hide" value="<?php echo $hide ? '1' : ''; ?>">
+			<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'catalogcheckup_tip' ) ); ?>">
+			<button type="submit" class="button" aria-label="<?php echo esc_attr( $label . ': ' . CATALOGCHECKUP_Check::label( $code ) ); ?>"><?php echo esc_html( $label ); ?></button>
+		</form>
+		<?php
+	}
+
+	/**
 	 * The report.
 	 */
 	public static function render() {
@@ -117,6 +190,7 @@ class CATALOGCHECKUP_Admin {
 			'warn'  => 0,
 			'ok'    => 0,
 		);
+		$hidden  = self::hidden();
 		$tips    = 0; // Products that are fine, but have a tip.
 		$by_code = array_fill_keys( array_keys( $codes ), 0 );
 		$all     = array();
@@ -132,14 +206,25 @@ class CATALOGCHECKUP_Admin {
 				continue;
 			}
 			++$counts[ $r['status'] ];
-			$tips += 'ok' === $r['status'] && $r['issues'] ? 1 : 0;
-			$has   = array();
+			$has = array();
 			foreach ( (array) $r['issues'] as $i ) {
 				if ( isset( $by_code[ $i[0] ] ) && ! isset( $has[ $i[0] ] ) ) {
 					++$by_code[ $i[0] ];
 					$has[ $i[0] ] = true;
 				}
 			}
+			$visible = array();
+			$listed  = array();
+			foreach ( (array) $r['issues'] as $i ) {
+				if ( ! in_array( $i[0], $hidden, true ) ) {
+					$visible[] = $i;
+					$listed[]  = $i;
+				} elseif ( $i[0] === $issue ) {
+					$listed[] = $i; // Hidden, but its own page was opened.
+				}
+			}
+			$tips       += 'ok' === $r['status'] && $visible ? 1 : 0;
+			$r['issues'] = $listed;
 			$all[ $pid ] = array( $r, $has );
 		}
 		$urgent   = $counts['error'] + $counts['warn'];
@@ -178,12 +263,12 @@ class CATALOGCHECKUP_Admin {
 		?>
 		<div class="wrap catalogcheckup-wrap">
 			<h1><?php esc_html_e( 'Catalog Checkup', 'catalog-checkup' ); ?></h1>
-			<?php self::render_status( $run, $counts, $tips ); ?>
+			<?php self::render_status( $run, $counts, $tips, (bool) array_filter( array_intersect_key( $by_code, array_flip( $hidden ) ) ) ); ?>
 
 			<?php if ( $all ) : ?>
 				<?php
 				if ( '' === $issue ) {
-					self::render_groups( $by_code, $base );
+					self::render_groups( array_diff_key( $by_code, array_flip( $hidden ) ), $base );
 				}
 				?>
 				<?php if ( '' !== $issue ) : ?>
@@ -195,6 +280,12 @@ class CATALOGCHECKUP_Admin {
 						$once = ! self::has_details( $rows, $issue );
 						if ( $once && $rows ) {
 							echo '<p>' . esc_html( CATALOGCHECKUP_Check::message( array( $issue, $codes[ $issue ], array() ) ) ) . '</p>';
+						}
+						if ( in_array( $issue, $hidden, true ) ) {
+							self::tip_button( $issue, false, __( 'Show this tip again', 'catalog-checkup' ) );
+						} elseif ( 'info' === $codes[ $issue ] ) {
+							self::tip_button( $issue, true, __( 'Hide this tip', 'catalog-checkup' ) );
+							echo '<p class="catalogcheckup-muted">' . esc_html__( 'Is this on purpose in your shop? Hide it. You can show it again at any time.', 'catalog-checkup' ) . '</p>';
 						}
 						?>
 					</div>
@@ -295,7 +386,39 @@ class CATALOGCHECKUP_Admin {
 				}
 				?>
 			<?php endif; ?>
+			<?php
+			if ( '' === $issue ) {
+				self::render_hidden( $hidden, $by_code, $base );
+			}
+			?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * The hidden tips, with a button to show each one again.
+	 *
+	 * @param string[] $hidden  Hidden issue codes.
+	 * @param array    $by_code Products per issue code.
+	 * @param string   $base    Address of this screen.
+	 */
+	private static function render_hidden( array $hidden, array $by_code, $base ) {
+		if ( ! $hidden ) {
+			return;
+		}
+		?>
+		<section class="catalogcheckup-hidden" id="catalogcheckup-hidden">
+			<h2><?php esc_html_e( 'Hidden tips', 'catalog-checkup' ); ?></h2>
+			<ul>
+				<?php foreach ( $hidden as $code ) : ?>
+					<li>
+						<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>"><?php echo esc_html( CATALOGCHECKUP_Check::label( $code ) ); ?></a>
+						<span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: number of products. */ _n( '%s product', '%s products', $by_code[ $code ], 'catalog-checkup' ), number_format_i18n( $by_code[ $code ] ) ) ); ?></span>
+						<?php self::tip_button( $code, false, __( 'Show again', 'catalog-checkup' ) ); ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
 		<?php
 	}
 
@@ -305,8 +428,9 @@ class CATALOGCHECKUP_Admin {
 	 * @param mixed $run    Stored times of the last full check.
 	 * @param array $counts Products per status: error, warn, ok.
 	 * @param int   $tips   Products without problems or warnings that have a tip.
+	 * @param bool  $hiding Are there hidden tips that apply to some products?
 	 */
-	private static function render_status( $run, array $counts, $tips ) {
+	private static function render_status( $run, array $counts, $tips, $hiding ) {
 		$total = array_sum( $counts );
 		if ( ! $total ) {
 			$mood  = 'new';
@@ -335,7 +459,7 @@ class CATALOGCHECKUP_Admin {
 		} else {
 			$mood  = 'ok';
 			$title = __( 'Everything looks good', 'catalog-checkup' );
-			$text  = __( 'No problems, warnings or tips.', 'catalog-checkup' );
+			$text  = $hiding ? __( 'No problems or warnings. Some tips are hidden.', 'catalog-checkup' ) : __( 'No problems, warnings or tips.', 'catalog-checkup' );
 		}
 		?>
 		<div class="catalogcheckup-status catalogcheckup-is-<?php echo esc_attr( $mood ); ?>">
@@ -377,7 +501,7 @@ class CATALOGCHECKUP_Admin {
 		$groups = array(
 			'error' => array( __( 'Problems', 'catalog-checkup' ), __( 'Fix these first. Customers cannot buy the product, or see something wrong.', 'catalog-checkup' ) ),
 			'warn'  => array( __( 'Warnings', 'catalog-checkup' ), __( 'Something is missing or does not add up.', 'catalog-checkup' ) ),
-			'info'  => array( __( 'Tips', 'catalog-checkup' ), __( 'Not urgent. Improve these when you have time.', 'catalog-checkup' ) ),
+			'info'  => array( __( 'Tips', 'catalog-checkup' ), __( 'Not urgent. Improve these when you have time. If one does not matter for your shop, open it to hide it.', 'catalog-checkup' ) ),
 		);
 		foreach ( $groups as $level => $group ) {
 			$found = array();
