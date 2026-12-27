@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Catalog Checkup 1.2.0\n"
+"Project-Id-Version: Catalog Checkup 1.3.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -26,13 +26,13 @@ msgid "Getting the list of products…"
 msgstr ""
 
 #, php-format
-msgid "Checked %1$d of %2$d products. Needs attention: %3$d."
+msgid "Checked %1$d of %2$d products. Needs attention: %3$d. Please keep this page open."
 msgstr ""
 
 msgid "Done. Loading the report…"
 msgstr ""
 
-msgid "Stopped. The products checked so far are in the report below (refresh the page)."
+msgid "Stopped. Loading the products checked so far…"
 msgstr ""
 
 msgid "There are no published products to check."
@@ -41,26 +41,10 @@ msgstr ""
 msgid "The check could not continue. Please refresh the page and try again."
 msgstr ""
 
-msgid "Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed."
+msgid "Back to the overview"
 msgstr ""
 
-#, php-format
-msgid "Last full check: %s"
-msgstr ""
-
-msgid "The last full check was stopped before the end."
-msgstr ""
-
-msgid "Not checked yet."
-msgstr ""
-
-msgid "Check all products"
-msgstr ""
-
-msgid "Stop"
-msgstr ""
-
-msgid "What was found"
+msgid "Products"
 msgstr ""
 
 #, php-format
@@ -76,42 +60,47 @@ msgid "Warnings (%s)"
 msgstr ""
 
 #, php-format
-msgid "All checked (%s)"
+msgid "Only tips (%s)"
 msgstr ""
 
 #, php-format
-msgid "Showing: %s"
+msgid "All checked (%s)"
 msgstr ""
 
-msgid "show everything that needs attention"
+msgid "No products here."
 msgstr ""
 
-msgid "Nothing to show here."
+msgid "Open a product, fix it and save it. It is checked again as soon as you save."
 msgstr ""
 
 msgid "Product"
 msgstr ""
 
-msgid "Result"
+msgid "Also found"
 msgstr ""
 
 msgid "What to fix"
 msgstr ""
 
-msgid "Last checked"
-msgstr ""
-
 msgid "Actions"
 msgstr ""
 
-msgid "View in shop"
-msgstr ""
-
-msgid "Nothing to fix."
+#, php-format
+msgid "Checked %s ago"
 msgstr ""
 
 #, php-format
-msgid "%s ago"
+msgid "Edit product: %s"
+msgstr ""
+
+msgid "Edit product"
+msgstr ""
+
+#, php-format
+msgid "View in shop: %s (opens in a new tab)"
+msgstr ""
+
+msgid "View in shop"
 msgstr ""
 
 #, php-format
@@ -121,23 +110,86 @@ msgstr ""
 msgid "Check again"
 msgstr ""
 
-msgid "problem"
+msgid "Find the products that need fixing"
 msgstr ""
 
-msgid "warning"
+msgid "Click the button to check every published product: prices, buy buttons, images, categories, descriptions and stock."
 msgstr ""
 
-msgid "tip"
+msgid "Start with the problems: customers cannot buy these products, or see something wrong."
+msgstr ""
+
+msgid "No problems were found. The warnings are worth a look."
+msgstr ""
+
+msgid "The check is not complete"
+msgstr ""
+
+msgid "No problems so far, but not every product was checked. Check all products to see the whole shop."
+msgstr ""
+
+msgid "Nothing urgent"
+msgstr ""
+
+msgid "Everything looks good"
+msgstr ""
+
+msgid "No problems, warnings or tips."
 msgstr ""
 
 #, php-format
-msgid "%1$s (%2$s)"
+msgid "Products checked: %1$s. Last full check: %2$s."
+msgstr ""
+
+msgid "The last full check was stopped before the end."
+msgstr ""
+
+msgid "Only your own shop data is read. No website is visited and nothing is changed."
+msgstr ""
+
+msgid "Check all products again"
+msgstr ""
+
+msgid "Check all products"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Progress of the check"
+msgstr ""
+
+msgid "Problems"
+msgstr ""
+
+msgid "Fix these first. Customers cannot buy the product, or see something wrong."
+msgstr ""
+
+msgid "Warnings"
+msgstr ""
+
+msgid "Something is missing or does not add up."
+msgstr ""
+
+msgid "Tips"
+msgstr ""
+
+msgid "Not urgent. Improve these when you have time."
+msgstr ""
+
+msgid "Nothing to fix."
+msgstr ""
+
+msgid "Nothing else."
 msgstr ""
 
 msgid "Problem"
 msgstr ""
 
 msgid "Warning"
+msgstr ""
+
+msgid "Tip"
 msgstr ""
 
 msgid "OK"
@@ -310,3 +362,27 @@ msgstr ""
 
 msgid "Same name as another product"
 msgstr ""
+
+#, php-format
+msgid "%s product has a problem"
+msgid_plural "%s products have a problem"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%s product has a warning"
+msgid_plural "%s products have a warning"
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "No problems or warnings. %s product has a tip you can look at when you have time."
+msgid_plural "No problems or warnings. %s products have tips you can look at when you have time."
+msgstr[0] ""
+msgstr[1] ""
+
+#, php-format
+msgid "%s more thing"
+msgid_plural "%s more things"
+msgstr[0] ""
+msgstr[1] ""
