@@ -10,13 +10,13 @@ defined( 'ABSPATH' ) || exit;
 /**
  * WordPress side of the checks.
  */
-class CCU_Check {
+class CATALOGCHECKUP_Check {
 
 	/** Post meta holding the latest result of a product. */
-	const META = '_ccu_result';
+	const META = '_catalogcheckup_result';
 
 	/** Option holding when the last full check started and finished. */
-	const RUN_OPTION = 'ccu_run';
+	const RUN_OPTION = 'catalogcheckup_run';
 
 	/** Products changed during this request, checked again at the end of it. */
 	private static $changed = array();
@@ -106,7 +106,7 @@ class CCU_Check {
 	}
 
 	/**
-	 * Facts about a product, for CCU_Rules::analyze().
+	 * Facts about a product, for CATALOGCHECKUP_Rules::analyze().
 	 *
 	 * @param WC_Product $product Product.
 	 * @return array
@@ -129,7 +129,7 @@ class CCU_Check {
 			'image_id'     => (int) $product->get_image_id( 'edit' ),
 			'categories'   => $product->get_category_ids( 'edit' ),
 			'default_cat'  => (int) get_option( 'default_product_cat', 0 ),
-			'words'        => CCU_Rules::words( CCU_Rules::plain( $product->get_description( 'edit' ) . ' ' . $product->get_short_description( 'edit' ) ) ),
+			'words'        => CATALOGCHECKUP_Rules::words( CATALOGCHECKUP_Rules::plain( $product->get_description( 'edit' ) . ' ' . $product->get_short_description( 'edit' ) ) ),
 			'sku'          => (string) $product->get_sku( 'edit' ),
 			// WooCommerce ignores the product's own stock settings when stock management is off for the shop.
 			'manage_stock' => 'yes' === get_option( 'woocommerce_manage_stock' ) && $product->get_manage_stock( 'edit' ),
@@ -169,10 +169,10 @@ class CCU_Check {
 		/**
 		 * Filter the facts the checks use for a product, for example to add data from another plugin.
 		 *
-		 * @param array      $f       Facts (see CCU_Rules::analyze()).
+		 * @param array      $f       Facts (see CATALOGCHECKUP_Rules::analyze()).
 		 * @param WC_Product $product Product.
 		 */
-		return apply_filters( 'ccu_product_facts', $f, $product );
+		return apply_filters( 'catalogcheckup_product_facts', $f, $product );
 	}
 
 	/**
@@ -212,14 +212,14 @@ class CCU_Check {
 			return null;
 		}
 		try {
-			$issues = CCU_Rules::analyze( self::facts( $product ) );
+			$issues = CATALOGCHECKUP_Rules::analyze( self::facts( $product ) );
 			/**
-			 * Filter the problems found for a product. Give your own codes a text with ccu_issue_message.
+			 * Filter the problems found for a product. Give your own codes a text with catalogcheckup_issue_message.
 			 *
 			 * @param array      $issues  List of [code, level, args]. Level is error, warn or info.
 			 * @param WC_Product $product Product.
 			 */
-			$issues = (array) apply_filters( 'ccu_product_issues', $issues, $product );
+			$issues = (array) apply_filters( 'catalogcheckup_product_issues', $issues, $product );
 		} catch ( \Throwable $e ) {
 			// One broken product (or another plugin's code) must not stop the check of all the others.
 			$issues = array( array( 'check_failed', 'warn', array( $e->getMessage() ) ) );
@@ -227,7 +227,7 @@ class CCU_Check {
 		$result = array(
 			'time'   => time(),
 			'issues' => $issues,
-			'status' => CCU_Rules::status( $issues ),
+			'status' => CATALOGCHECKUP_Rules::status( $issues ),
 		);
 		update_post_meta( (int) $id, self::META, $result );
 		return $result;
@@ -304,12 +304,12 @@ class CCU_Check {
 				return sprintf( __( 'Another %d published product(s) have exactly the same name. Customers may not tell them apart.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
 		}
 		/**
-		 * Text of a problem that was added with the ccu_product_issues filter.
+		 * Text of a problem that was added with the catalogcheckup_product_issues filter.
 		 *
 		 * @param string $text  Text to show. Default: the code.
 		 * @param array  $issue [code, level, args].
 		 */
-		return (string) apply_filters( 'ccu_issue_message', (string) $code, $issue );
+		return (string) apply_filters( 'catalogcheckup_issue_message', (string) $code, $issue );
 	}
 
 	/**

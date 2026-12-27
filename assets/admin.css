@@ -1,31 +1,31 @@
 /* Catalog Checkup admin screen. Logical properties so it works left-to-right and right-to-left. */
-.ccu-intro { max-width: 60em; font-size: 14px; }
-.ccu-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 4px; }
-.ccu-bar p { margin: 0; margin-inline-end: 8px; }
-.ccu-progress:empty, .ccu-bar .button[hidden] { display: none; }
-.ccu-progress { font-weight: 600; }
-.ccu-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; padding: 0; list-style: none; }
-.ccu-summary li { margin: 0; }
-.ccu-summary a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; color: #1d2327; text-decoration: none; }
-.ccu-summary a:hover, .ccu-summary a:focus, .ccu-summary a[aria-current="page"] { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
-.ccu-summary .ccu-count { font-weight: 700; }
-.ccu-summary .ccu-error .ccu-count { color: #b32d2e; }
-.ccu-summary .ccu-warn .ccu-count { color: #8a6100; }
-.ccu-summary .ccu-info .ccu-count { color: #50575e; }
-.ccu-filter { float: none; margin: 0 0 8px; }
-.ccu-showing { margin: 0 0 8px; }
-.ccu-table { margin-top: 8px; }
-.ccu-table td { vertical-align: top; }
-.ccu-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.ccu-bad { background: #fcf0f1; color: #b32d2e; }
-.ccu-warnb { background: #fcf9e8; color: #8a6100; }
-.ccu-good { background: #edfaef; color: #007017; }
-.ccu-issues { margin: 0; }
-.ccu-issues li { margin: 0 0 4px; }
-.ccu-issues .ccu-error { color: #b32d2e; }
-.ccu-issues .ccu-warn { color: #8a6100; }
-.ccu-issues .ccu-info { color: #50575e; }
-.ccu-muted { color: #50575e; font-size: 12px; }
+.catalogcheckup-intro { max-width: 60em; font-size: 14px; }
+.catalogcheckup-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 4px; }
+.catalogcheckup-bar p { margin: 0; margin-inline-end: 8px; }
+.catalogcheckup-progress:empty, .catalogcheckup-bar .button[hidden] { display: none; }
+.catalogcheckup-progress { font-weight: 600; }
+.catalogcheckup-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; padding: 0; list-style: none; }
+.catalogcheckup-summary li { margin: 0; }
+.catalogcheckup-summary a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; color: #1d2327; text-decoration: none; }
+.catalogcheckup-summary a:hover, .catalogcheckup-summary a:focus, .catalogcheckup-summary a[aria-current="page"] { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+.catalogcheckup-summary .catalogcheckup-count { font-weight: 700; }
+.catalogcheckup-summary .catalogcheckup-error .catalogcheckup-count { color: #b32d2e; }
+.catalogcheckup-summary .catalogcheckup-warn .catalogcheckup-count { color: #8a6100; }
+.catalogcheckup-summary .catalogcheckup-info .catalogcheckup-count { color: #50575e; }
+.catalogcheckup-filter { float: none; margin: 0 0 8px; }
+.catalogcheckup-showing { margin: 0 0 8px; }
+.catalogcheckup-table { margin-top: 8px; }
+.catalogcheckup-table td { vertical-align: top; }
+.catalogcheckup-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.catalogcheckup-bad { background: #fcf0f1; color: #b32d2e; }
+.catalogcheckup-warnb { background: #fcf9e8; color: #8a6100; }
+.catalogcheckup-good { background: #edfaef; color: #007017; }
+.catalogcheckup-issues { margin: 0; }
+.catalogcheckup-issues li { margin: 0 0 4px; }
+.catalogcheckup-issues .catalogcheckup-error { color: #b32d2e; }
+.catalogcheckup-issues .catalogcheckup-warn { color: #8a6100; }
+.catalogcheckup-issues .catalogcheckup-info { color: #50575e; }
+.catalogcheckup-muted { color: #50575e; font-size: 12px; }
 @media (max-width: 782px) {
-	.ccu-table { display: block; overflow-x: auto; }
+	.catalogcheckup-table { display: block; overflow-x: auto; }
 }

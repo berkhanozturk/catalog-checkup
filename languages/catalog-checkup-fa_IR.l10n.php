@@ -3,7 +3,6 @@ return ['domain'=>'catalog-checkup','plural-forms'=>'nplurals=1; plural=0;','lan
 'Catalog Checkup for WooCommerce'=>'چکاپ محصولات ووکامرس',
 'Finds products that lose sales: no price, a buy button with no link, a sale price that is not lower, no image, no category, wrong stock status and more. Reads only your own WooCommerce data; it never visits any website.'=>'محصولاتی را پیدا می‌کند که فروش را از دست می‌دهند: بدون قیمت، دکمه خرید بدون لینک، قیمت حراجی که کمتر نیست، بدون تصویر، بدون دسته‌بندی، وضعیت موجودی اشتباه و موارد دیگر. فقط اطلاعات ووکامرس خود شما را می‌خواند و به هیچ وب‌سایتی سر نمی‌زند.',
 'Kiamars Jahangiry'=>'کیامرث جهانگیری',
-'Catalog Checkup needs WooCommerce to be installed and active.'=>'افزونه چکاپ محصولات برای کار به ووکامرس نصب‌شده و فعال نیاز دارد.',
 'Catalog Checkup'=>'چکاپ محصولات',
 'Open'=>'باز کردن',
 'Getting the list of products…'=>'در حال گرفتن فهرست محصولات…',

@@ -40,26 +40,26 @@ Needs WordPress 6.5+, PHP 7.4+ and WooCommerce 8.0+. In English and Persian (ÙØ
 
 ```php
 // Warn about products without a weight.
-add_filter( 'ccu_product_issues', function ( $issues, $product ) {
+add_filter( 'catalogcheckup_product_issues', function ( $issues, $product ) {
 	if ( $product->is_type( 'simple' ) && ! $product->is_virtual() && ! $product->has_weight() ) {
 		$issues[] = array( 'my_no_weight', 'warn', array() ); // error, warn or info
 	}
 	return $issues;
 }, 10, 2 );
 
-add_filter( 'ccu_issue_message', function ( $text, $issue ) {
+add_filter( 'catalogcheckup_issue_message', function ( $text, $issue ) {
 	return 'my_no_weight' === $issue[0] ? 'No weight, so shipping cannot be calculated.' : $text;
 }, 10, 2 );
 ```
 
-`ccu_product_facts` changes what the built-in checks see, for example to read a price kept by another plugin.
+`catalogcheckup_product_facts` changes what the built-in checks see, for example to read a price kept by another plugin.
 
 ## For developers
 
 ```
-includes/class-ccu-rules.php   the checks, plain PHP without WordPress
-includes/class-ccu-check.php   reads products and stores results
-includes/class-ccu-admin.php   the report screen
+includes/class-catalogcheckup-rules.php   the checks, plain PHP without WordPress
+includes/class-catalogcheckup-check.php   reads products and stores results
+includes/class-catalogcheckup-admin.php   the report screen
 tests/                         tests for the checks, and for a real shop
 tools/                         translation files and the zip
 ```

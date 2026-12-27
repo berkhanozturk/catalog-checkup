@@ -1,12 +1,12 @@
 <?php
 /**
- * Unit tests for CCU_Rules (no WordPress needed): php tests/test-rules.php
+ * Unit tests for CATALOGCHECKUP_Rules (no WordPress needed): php tests/test-rules.php
  *
  * @package CatalogCheckup
  */
 
 define( 'ABSPATH', __DIR__ );
-require __DIR__ . '/../includes/class-ccu-rules.php';
+require __DIR__ . '/../includes/class-catalogcheckup-rules.php';
 
 $pass = 0;
 $fail = 0;
@@ -49,19 +49,19 @@ function codes_for( array $f ) {
 		'sku'          => 'A1',
 		'manage_stock' => false,
 	);
-	return array_column( CCU_Rules::analyze( array_merge( $good, $f ) ), 0 );
+	return array_column( CATALOGCHECKUP_Rules::analyze( array_merge( $good, $f ) ), 0 );
 }
 
 // A healthy product has nothing to report.
 t( 'healthy', array() === codes_for( array() ) );
-t( 'missing image is a warning', 'warn' === CCU_Rules::status( CCU_Rules::analyze( array( 'price' => '1', 'image_id' => 0, 'categories' => array( 2 ), 'words' => 30, 'sku' => 'x' ) ) ) );
+t( 'missing image is a warning', 'warn' === CATALOGCHECKUP_Rules::status( CATALOGCHECKUP_Rules::analyze( array( 'price' => '1', 'image_id' => 0, 'categories' => array( 2 ), 'words' => 30, 'sku' => 'x' ) ) ) );
 
 // Price.
 t( 'no price', array( 'no_price' ) === codes_for( array( 'price' => '' ) ) );
 t( 'blank price', array( 'no_price' ) === codes_for( array( 'price' => '  ' ) ) );
 t( 'zero price', array( 'zero_price' ) === codes_for( array( 'price' => '0' ) ) );
 t( 'zero decimal', array( 'zero_price' ) === codes_for( array( 'price' => '0.00' ) ) );
-t( 'no price is error', 'error' === CCU_Rules::status( CCU_Rules::analyze( array( 'price' => '' ) ) ) );
+t( 'no price is error', 'error' === CATALOGCHECKUP_Rules::status( CATALOGCHECKUP_Rules::analyze( array( 'price' => '' ) ) ) );
 
 // Variable products.
 t( 'variable none', in_array( 'no_variation_price', codes_for( array( 'type' => 'variable', 'price' => '', 'variations' => 0 ) ), true ) );
@@ -69,7 +69,7 @@ t( 'variable all unpriced', in_array( 'no_variation_price', codes_for( array( 't
 t( 'variable some unpriced', array( 'variations_unpriced' ) === codes_for( array( 'type' => 'variable', 'price' => '10', 'variations' => 3, 'unpriced' => 1 ) ) );
 t( 'variable ok', array() === codes_for( array( 'type' => 'variable', 'price' => '10', 'variations' => 3, 'unpriced' => 0 ) ) );
 t( 'variable no stock check', array() === codes_for( array( 'type' => 'variable', 'variations' => 2, 'manage_stock' => true, 'stock_qty' => null ) ) );
-$v = CCU_Rules::analyze( array( 'type' => 'variable', 'variations' => 4, 'unpriced' => 1 ) );
+$v = CATALOGCHECKUP_Rules::analyze( array( 'type' => 'variable', 'variations' => 4, 'unpriced' => 1 ) );
 t( 'variable args', array( 1, 4 ) === $v[0][2] );
 
 // Grouped.
@@ -99,10 +99,10 @@ t( 'unknown type without price', array() === codes_for( array( 'type' => 'other'
 t( 'below the out of stock threshold', array() === codes_for( array( 'manage_stock' => true, 'stock_qty' => 3, 'stock_status' => 'outofstock', 'no_stock_at' => 5 ) ) );
 t( 'above the out of stock threshold', array( 'stock_says_out' ) === codes_for( array( 'manage_stock' => true, 'stock_qty' => 6, 'stock_status' => 'outofstock', 'no_stock_at' => 5 ) ) );
 t( 'half a kilo is stock', array() === codes_for( array( 'manage_stock' => true, 'stock_qty' => 0.5 ) ) );
-t( 'empty paragraph has no words', 0 === CCU_Rules::words( CCU_Rules::plain( '<p>&nbsp;</p>' ) ) );
-t( 'tags separate words', 4 === CCU_Rules::words( CCU_Rules::plain( '<p>one</p><p>two</p><ul><li>three</li><li>four</li></ul>' ) ) );
-t( 'huge script does not hide the text', 0 < CCU_Rules::words( CCU_Rules::plain( 'Good mug <script>' . str_repeat( 'abcdefghi ', 300000 ) . '</script>' ) ) );
-t( 'bold inside a word', 1 === CCU_Rules::words( CCU_Rules::plain( 'Wo<b>rd</b>' ) ) );
+t( 'empty paragraph has no words', 0 === CATALOGCHECKUP_Rules::words( CATALOGCHECKUP_Rules::plain( '<p>&nbsp;</p>' ) ) );
+t( 'tags separate words', 4 === CATALOGCHECKUP_Rules::words( CATALOGCHECKUP_Rules::plain( '<p>one</p><p>two</p><ul><li>three</li><li>four</li></ul>' ) ) );
+t( 'huge script does not hide the text', 0 < CATALOGCHECKUP_Rules::words( CATALOGCHECKUP_Rules::plain( 'Good mug <script>' . str_repeat( 'abcdefghi ', 300000 ) . '</script>' ) ) );
+t( 'bold inside a word', 1 === CATALOGCHECKUP_Rules::words( CATALOGCHECKUP_Rules::plain( 'Wo<b>rd</b>' ) ) );
 t( 'external persian path ok', array() === codes_for( array( 'type' => 'external', 'product_url' => 'https://shop.example.ir/محصول/1' ) ) );
 t( 'simple ignores url', array() === codes_for( array( 'product_url' => '' ) ) );
 
@@ -110,7 +110,7 @@ t( 'simple ignores url', array() === codes_for( array( 'product_url' => '' ) ) )
 t( 'no image', array( 'no_image' ) === codes_for( array( 'image_id' => 0 ) ) );
 t( 'image deleted', array( 'image_missing' ) === codes_for( array( 'image_ok' => false ) ) );
 t( 'no alt', array( 'no_alt' ) === codes_for( array( 'image_alt' => ' ' ) ) );
-t( 'no alt is only a tip', 'ok' === CCU_Rules::status( CCU_Rules::analyze( array( 'price' => '1', 'image_id' => 3, 'image_ok' => true, 'categories' => array( 2 ), 'words' => 30, 'sku' => 'x' ) ) ) );
+t( 'no alt is only a tip', 'ok' === CATALOGCHECKUP_Rules::status( CATALOGCHECKUP_Rules::analyze( array( 'price' => '1', 'image_id' => 3, 'image_ok' => true, 'categories' => array( 2 ), 'words' => 30, 'sku' => 'x' ) ) ) );
 
 // Category.
 t( 'no category', array( 'no_category' ) === codes_for( array( 'categories' => array() ) ) );
@@ -121,10 +121,10 @@ t( 'uncategorized plus real', array() === codes_for( array( 'categories' => arra
 t( 'no description', array( 'no_description' ) === codes_for( array( 'words' => 0 ) ) );
 t( 'thin description', array( 'thin_description' ) === codes_for( array( 'words' => 5 ) ) );
 t( 'enough words', array() === codes_for( array( 'words' => 15 ) ) );
-t( 'words english', 4 === CCU_Rules::words( " Red  phone\ncase\tcover " ) );
-t( 'words persian half-space kept', 3 === CCU_Rules::words( 'گوشی می‌خواهم ارزان' ) );
-t( 'words nbsp', 2 === CCU_Rules::words( "a\u{00A0}b" ) );
-t( 'words empty', 0 === CCU_Rules::words( "  \n " ) );
+t( 'words english', 4 === CATALOGCHECKUP_Rules::words( " Red  phone\ncase\tcover " ) );
+t( 'words persian half-space kept', 3 === CATALOGCHECKUP_Rules::words( 'گوشی می‌خواهم ارزان' ) );
+t( 'words nbsp', 2 === CATALOGCHECKUP_Rules::words( "a\u{00A0}b" ) );
+t( 'words empty', 0 === CATALOGCHECKUP_Rules::words( "  \n " ) );
 
 // Stock.
 t( 'stock qty missing', array( 'stock_qty_missing' ) === codes_for( array( 'manage_stock' => true, 'stock_qty' => null ) ) );
@@ -141,17 +141,17 @@ t( 'no sku', array( 'no_sku' ) === codes_for( array( 'sku' => '' ) ) );
 t( 'same name', array( 'same_name' ) === codes_for( array( 'same_name' => 2 ) ) );
 
 // Levels and status.
-foreach ( CCU_Rules::codes() as $code => $level ) {
-	t( "level $code", in_array( $level, CCU_Rules::LEVELS, true ) );
+foreach ( CATALOGCHECKUP_Rules::codes() as $code => $level ) {
+	t( "level $code", in_array( $level, CATALOGCHECKUP_Rules::LEVELS, true ) );
 }
-t( 'status error wins', 'error' === CCU_Rules::status( array( array( 'a', 'warn', array() ), array( 'b', 'error', array() ) ) ) );
-t( 'status warn', 'warn' === CCU_Rules::status( array( array( 'a', 'info', array() ), array( 'b', 'warn', array() ) ) ) );
-t( 'status info only', 'ok' === CCU_Rules::status( array( array( 'a', 'info', array() ) ) ) );
-t( 'status empty', 'ok' === CCU_Rules::status( array() ) );
+t( 'status error wins', 'error' === CATALOGCHECKUP_Rules::status( array( array( 'a', 'warn', array() ), array( 'b', 'error', array() ) ) ) );
+t( 'status warn', 'warn' === CATALOGCHECKUP_Rules::status( array( array( 'a', 'info', array() ), array( 'b', 'warn', array() ) ) ) );
+t( 'status info only', 'ok' === CATALOGCHECKUP_Rules::status( array( array( 'a', 'info', array() ) ) ) );
+t( 'status empty', 'ok' === CATALOGCHECKUP_Rules::status( array() ) );
 
 // Every issue has the level listed in codes().
-foreach ( CCU_Rules::analyze( array( 'price' => '', 'manage_stock' => true ) ) as $i ) {
-	$codes = CCU_Rules::codes();
+foreach ( CATALOGCHECKUP_Rules::analyze( array( 'price' => '', 'manage_stock' => true ) ) as $i ) {
+	$codes = CATALOGCHECKUP_Rules::codes();
 	t( 'issue level ' . $i[0], $codes[ $i[0] ] === $i[1] );
 }
 

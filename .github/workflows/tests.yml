@@ -104,3 +104,15 @@ jobs:
             --ignore-codes=PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound > /tmp/plugin-check.json
           cat /tmp/plugin-check.json
           [ "$(tr -d '[:space:]' < /tmp/plugin-check.json)" = "[]" ] || { echo "::error::Plugin Check found problems, or did not run"; exit 1; }
+      - name: Plugin Check on the wordpress.org edition
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/build-zip.py --wporg
+          mkdir -p /tmp/wporg
+          unzip -q ../catalog-checkup-*-wporg.zip -d /tmp/wporg
+          cd /tmp/wordpress
+          # Nothing is ignored here: this is what the wordpress.org reviewers see.
+          wp plugin check /tmp/wporg/catalog-checkup --format=strict-json --fields=file,line,type,code,message > /tmp/plugin-check-wporg.json
+          cat /tmp/plugin-check-wporg.json
+          # With nothing found and nothing ignored, it prints this sentence instead of [].
+          grep -q "Checks complete. No errors found" /tmp/plugin-check-wporg.json || { echo "::error::Plugin Check found problems, or did not run"; exit 1; }

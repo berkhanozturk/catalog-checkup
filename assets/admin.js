@@ -1,13 +1,13 @@
 /* Catalog Checkup: walks through the products in small batches. */
 ( function () {
 	'use strict';
-	var cfg = window.ccuCheckup || {};
-	var start = document.getElementById( 'ccu-start' );
+	var cfg = window.catalogcheckupData || {};
+	var start = document.getElementById( 'catalogcheckup-start' );
 	if ( ! start ) {
 		return;
 	}
-	var stop = document.getElementById( 'ccu-stop' );
-	var progress = document.getElementById( 'ccu-progress' );
+	var stop = document.getElementById( 'catalogcheckup-stop' );
+	var progress = document.getElementById( 'catalogcheckup-progress' );
 	var size = parseInt( cfg.batch, 10 ) || 20;
 	var stopped = false;
 
@@ -65,7 +65,7 @@
 			}
 			var chunk = ids.slice( i, i + size );
 			var last = i + size >= ids.length;
-			post( { action: 'ccu_batch', ids: chunk.join( ',' ), last: last ? '1' : '' } )
+			post( { action: 'catalogcheckup_batch', ids: chunk.join( ',' ), last: last ? '1' : '' } )
 				.then( function ( d ) {
 					bad += parseInt( d.bad, 10 ) || 0;
 					i += chunk.length;
@@ -84,7 +84,7 @@
 		stopped = false;
 		busy( true );
 		say( cfg.starting );
-		post( { action: 'ccu_ids' } )
+		post( { action: 'catalogcheckup_ids' } )
 			.then( function ( d ) {
 				var ids = d.ids || [];
 				if ( ! ids.length ) {
@@ -105,13 +105,13 @@
 	} );
 
 	document.addEventListener( 'click', function ( e ) {
-		var again = e.target.closest( '.ccu-again' );
+		var again = e.target.closest( '.catalogcheckup-again' );
 		if ( ! again ) {
 			return;
 		}
 		e.preventDefault();
 		again.disabled = true;
-		post( { action: 'ccu_batch', ids: again.getAttribute( 'data-product' ) } )
+		post( { action: 'catalogcheckup_batch', ids: again.getAttribute( 'data-product' ) } )
 			.then( function () {
 				window.location.reload();
 			} )
