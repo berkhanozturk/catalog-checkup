@@ -196,6 +196,37 @@ $p->set_regular_price( '100' );
 $twin = catalogcheckup_save( $p );
 catalogcheckup_ok( in_array( 'same_name', catalogcheckup_codes( $twin ), true ), 'same name found' );
 catalogcheckup_ok( in_array( 'same_name', catalogcheckup_codes( $ok ), true ), 'same name found both ways' );
+$issue = array();
+foreach ( CATALOGCHECKUP_Check::check( $twin )['issues'] as $i ) {
+	if ( 'same_name' === $i[0] ) {
+		$issue = $i;
+	}
+}
+$text = CATALOGCHECKUP_Check::message( $issue );
+catalogcheckup_ok( false !== strpos( $text, (string) get_post_meta( $ok, '_sku', true ) ), 'same name shows the SKU of the other product', $text );
+$text = CATALOGCHECKUP_Check::message( array( 'same_name', 'info', array( 1 ) ) );
+catalogcheckup_ok( false !== strpos( $text, '1' ) && false === strpos( $text, 'SKU:' ), 'a result stored by an older version still reads well', $text );
+
+// Leftover chatbot text, in either description.
+foreach ( array( 'set_description', 'set_short_description' ) as $setter ) {
+	$p = wc_get_product( $bare );
+	$p->set_description( $desc );
+	$p->set_short_description( '' );
+	$p->$setter( '<p class="lead">حتماً؛ این متن برای صفحه محصول فروشگاهی مناسب است:</p>' . $desc );
+	$p->save();
+	catalogcheckup_ok( in_array( 'chatbot_text', catalogcheckup_codes( $bare ), true ), "chatbot text found: $setter" );
+}
+$p = wc_get_product( $bare );
+$p->set_description( $desc );
+$p->set_short_description( '' );
+$p->save();
+catalogcheckup_ok( ! in_array( 'chatbot_text', catalogcheckup_codes( $bare ), true ), 'chatbot warning goes away when fixed' );
+
+// A buy button that goes to a search page is a tip.
+$p = wc_get_product( $ext );
+$p->set_product_url( 'https://example.com/products/search?search_key=Red%20lamp' );
+$p->save();
+catalogcheckup_ok( in_array( 'external_search_url', catalogcheckup_codes( $ext ), true ), 'search link found' );
 
 // 8. Deleted image.
 $p = wc_get_product( $twin );

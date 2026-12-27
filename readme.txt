@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,6 +34,7 @@ Warnings (the product sells worse or looks unfinished):
 * No product image, or an image that was deleted from the Media Library.
 * No category, or only "Uncategorized".
 * No description at all.
+* Text an AI chatbot wrote to you instead of to customers, such as "Sure! Here is a product description:" (English and Persian).
 * Stock managed but no quantity, negative stock, "In stock" with nothing in stock, or "Out of stock" with stock on hand.
 
 Tips:
@@ -41,7 +42,8 @@ Tips:
 * Very short description.
 * Product image without alternative text (screen readers and image search).
 * No SKU.
-* Another product with exactly the same name.
+* Another product with exactly the same name (the SKUs are shown, so you can tell them apart).
+* A buy button that goes to a search page instead of the product.
 * An external/affiliate product with no price.
 
 The report shows how many products have each issue; click one to see just those products. Each row links to the product's edit screen.
@@ -90,6 +92,13 @@ The stored results (one hidden field per product) and the time of the last check
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.2.0 =
+* New warning: text left over from an AI chatbot in a description (English and Persian).
+* New tip: the buy button of an external product goes to a search page.
+* Products with the same name: the tip now shows the SKUs and says how to tell the products apart.
+* The tip for external products without a price no longer says that the buy button works. The plugin does not open links.
+* After updating, click "Check all products" once to use the new checks.
 
 = 1.1.0 =
 * Names used by the plugin (settings, filters, page elements) now start with `catalogcheckup` instead of `ccu`, so they cannot clash with another plugin. If you use the filters, rename them: `catalogcheckup_product_facts`, `catalogcheckup_product_issues`, `catalogcheckup_issue_message`.
