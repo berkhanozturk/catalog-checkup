@@ -1,0 +1,106 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Lint and unit tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.1', '8.4']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, json
+          coverage: none
+      - name: PHP syntax check
+        run: |
+          status=0
+          for f in $(git ls-files '*.php'); do
+            php -l "$f" > /dev/null || status=1
+          done
+          exit $status
+      - name: Rules
+        run: php tests/test-rules.php
+
+  translations:
+    name: Translation files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Template matches the plugin's texts
+        run: |
+          python3 tools/build_translations.py
+          git diff --exit-code -- languages/catalog-checkup.pot || {
+            echo '::error::Run "python tools/build_translations.py" and commit the languages folder.'
+            exit 1
+          }
+
+  integration:
+    name: Integration tests (WordPress + WooCommerce)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, dom, json, mysqli
+          coverage: none
+          tools: wp-cli
+      - name: Install WordPress and WooCommerce
+        run: |
+          mkdir -p /tmp/wordpress
+          cd /tmp/wordpress
+          wp core download
+          wp config create --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1:3306
+          wp core install --url=http://localhost --title=Test --admin_user=admin --admin_password=password --admin_email=admin@example.org --skip-email
+          wp plugin install woocommerce
+          ln -s "$GITHUB_WORKSPACE" wp-content/plugins/catalog-checkup
+          wp plugin activate woocommerce
+          # WooCommerce's setup wizard redirects (and exits) on the first admin page load after activation.
+          # WP-CLI loads the admin context for plugin commands, so clear that redirect and use the plain CLI context.
+          wp transient delete _wc_activation_redirect || true
+          wp plugin activate catalog-checkup --context=cli
+          wp plugin list --fields=name,status,version
+          # Stop here with a clear message if either plugin is not active.
+          wp plugin is-active woocommerce || { echo "WooCommerce is not active"; exit 1; }
+          wp plugin is-active catalog-checkup || { echo "Catalog Checkup is not active"; exit 1; }
+      - name: Checks on real WooCommerce products
+        run: php tests/integration/run.php /tmp/wordpress/wp-load.php
+      - name: Plugin Check on the shipped files
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p /tmp/shipped
+          git archive --prefix=catalog-checkup/ HEAD LICENSE readme.txt catalog-checkup.php uninstall.php assets includes languages | tar -x -C /tmp/shipped
+          cd /tmp/wordpress
+          wp plugin install plugin-check
+          wp plugin activate plugin-check --context=cli
+          wp transient delete _wc_activation_redirect || true
+          # Plugin Check exits with 0 even when it finds errors, so look at its output: a clean result is exactly [].
+          # load_plugin_textdomain() is ignored on purpose: it loads the translations bundled with the plugin.
+          wp plugin check /tmp/shipped/catalog-checkup --format=strict-json --fields=file,line,type,code,message \
+            --ignore-codes=PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound > /tmp/plugin-check.json
+          cat /tmp/plugin-check.json
+          [ "$(tr -d '[:space:]' < /tmp/plugin-check.json)" = "[]" ] || { echo "::error::Plugin Check found problems, or did not run"; exit 1; }

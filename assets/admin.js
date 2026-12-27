@@ -1,0 +1,123 @@
+/* Catalog Checkup: walks through the products in small batches. */
+( function () {
+	'use strict';
+	var cfg = window.ccuCheckup || {};
+	var start = document.getElementById( 'ccu-start' );
+	if ( ! start ) {
+		return;
+	}
+	var stop = document.getElementById( 'ccu-stop' );
+	var progress = document.getElementById( 'ccu-progress' );
+	var size = parseInt( cfg.batch, 10 ) || 20;
+	var stopped = false;
+
+	function post( data ) {
+		var body = new URLSearchParams();
+		body.append( 'nonce', cfg.nonce || '' );
+		Object.keys( data ).forEach( function ( k ) {
+			body.append( k, data[ k ] );
+		} );
+		return fetch( cfg.ajax, { method: 'POST', credentials: 'same-origin', body: body } )
+			.then( function ( r ) {
+				return r.json();
+			} )
+			.catch( function () {
+				// No connection, or an error page instead of an answer.
+				throw new Error( cfg.failed );
+			} )
+			.then( function ( json ) {
+				if ( ! json || ! json.success ) {
+					throw new Error( ( json && json.data && json.data.message ) || cfg.failed );
+				}
+				return json.data;
+			} );
+	}
+
+	function say( text ) {
+		progress.textContent = text;
+	}
+
+	function format( tpl, a, b, c ) {
+		return String( tpl ).replace( '%1$d', a ).replace( '%2$d', b ).replace( '%3$d', c );
+	}
+
+	function busy( on ) {
+		start.disabled = on;
+		stop.hidden = ! on;
+		if ( on ) {
+			stop.focus();
+		}
+	}
+
+	function run( ids ) {
+		var i = 0;
+		var bad = 0;
+		function next() {
+			if ( stopped ) {
+				busy( false );
+				say( cfg.stopped );
+				return;
+			}
+			if ( i >= ids.length ) {
+				say( cfg.done );
+				window.location.reload();
+				return;
+			}
+			var chunk = ids.slice( i, i + size );
+			var last = i + size >= ids.length;
+			post( { action: 'ccu_batch', ids: chunk.join( ',' ), last: last ? '1' : '' } )
+				.then( function ( d ) {
+					bad += parseInt( d.bad, 10 ) || 0;
+					i += chunk.length;
+					say( format( cfg.progress, i, ids.length, bad ) );
+					next();
+				} )
+				.catch( function ( e ) {
+					busy( false );
+					say( e.message || cfg.failed );
+				} );
+		}
+		next();
+	}
+
+	start.addEventListener( 'click', function () {
+		stopped = false;
+		busy( true );
+		say( cfg.starting );
+		post( { action: 'ccu_ids' } )
+			.then( function ( d ) {
+				var ids = d.ids || [];
+				if ( ! ids.length ) {
+					busy( false );
+					say( cfg.none );
+					return;
+				}
+				run( ids );
+			} )
+			.catch( function ( e ) {
+				busy( false );
+				say( e.message || cfg.failed );
+			} );
+	} );
+
+	stop.addEventListener( 'click', function () {
+		stopped = true;
+	} );
+
+	document.addEventListener( 'click', function ( e ) {
+		var again = e.target.closest( '.ccu-again' );
+		if ( ! again ) {
+			return;
+		}
+		e.preventDefault();
+		again.disabled = true;
+		post( { action: 'ccu_batch', ids: again.getAttribute( 'data-product' ) } )
+			.then( function () {
+				window.location.reload();
+			} )
+			.catch( function ( err ) {
+				again.disabled = false;
+				say( err.message || cfg.failed );
+			} );
+	} );
+} )();

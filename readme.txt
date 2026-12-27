@@ -1,0 +1,95 @@
+=== Catalog Checkup for WooCommerce ===
+Contributors: lazykia
+Tags: woocommerce, products, catalog, audit, persian
+Requires at least: 6.5
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Find the products that lose you sales: no price, a buy button with no link, a sale that is not a sale, no image, stock that does not add up, and more.
+
+== Description ==
+
+Small shops add products in a hurry, import them from spreadsheets, or inherit them from an old site. Some end up with no price, so WooCommerce hides the "Add to cart" button. Some have an "external" buy button that links nowhere, or a sale price higher than the regular price. Nobody notices until a customer complains, or doesn't.
+
+Catalog Checkup goes through every published product and lists what to fix, worst first.
+
+**It reads only your own WooCommerce data.** It does not visit any website (not even your own pages), sends nothing anywhere and changes nothing. You fix each product yourself; the list updates when you save it.
+
+Problems (the product cannot be sold or is shown wrongly):
+
+* No price, so there is no "Add to cart" button.
+* A variable product where no variation has a price.
+* A sale price that is not lower than the regular price.
+* An external/affiliate product whose buy button has no link, or a link that cannot work (for example `#`).
+
+Warnings (the product sells worse or looks unfinished):
+
+* Price is 0.
+* Some variations have no price, so customers cannot pick them.
+* A sale that ended but the product is still sold at the sale price (usually WP-Cron not running).
+* An empty grouped product.
+* No product image, or an image that was deleted from the Media Library.
+* No category, or only "Uncategorized".
+* No description at all.
+* Stock managed but no quantity, negative stock, "In stock" with nothing in stock, or "Out of stock" with stock on hand.
+
+Tips:
+
+* Very short description.
+* Product image without alternative text (screen readers and image search).
+* No SKU.
+* Another product with exactly the same name.
+* An external/affiliate product with no price.
+
+The report shows how many products have each issue; click one to see just those products. Each row links to the product's edit screen.
+
+**Persian (fa_IR) translation included**, with right-to-left screens.
+
+Developers can add their own checks with the `ccu_product_facts`, `ccu_product_issues` and `ccu_issue_message` filters.
+
+Catalog Checkup is free and open source (GPLv2 or later).
+
+== Installation ==
+
+1. Install and activate WooCommerce.
+2. Upload the `catalog-checkup` folder to `/wp-content/plugins/`, or install the plugin from the Plugins screen.
+3. Activate the plugin.
+4. Go to **WooCommerce → Catalog Checkup** and click **Check all products**.
+
+== Frequently Asked Questions ==
+
+= Does it change my products? =
+
+No. It only reads them and shows a list. You decide what to fix.
+
+= Does it slow down my shop? =
+
+No. Nothing runs for visitors. The check runs only when you click the button, in small batches from your browser. After the first full check, a product you save is checked again automatically.
+
+= How long does a check take? =
+
+About a second for every 20 to 50 products, depending on your server. You can stop it at any time; the products checked so far stay in the report.
+
+= Does it send data anywhere? =
+
+No. It makes no outside requests at all.
+
+= A product is listed but I don't want to change it =
+
+Tips are only suggestions and do not count as problems. A product with only tips shows as "OK".
+
+= What is removed when I delete the plugin? =
+
+The stored results (one hidden field per product) and the time of the last check. Your products are not touched.
+
+== Screenshots ==
+
+1. The report: counts per issue type, then the products that need attention.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.

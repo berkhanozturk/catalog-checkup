@@ -1,0 +1,349 @@
+<?php
+/**
+ * Reads the facts of a product from WooCommerce, runs the rules and stores the result.
+ *
+ * @package CatalogCheckup
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * WordPress side of the checks.
+ */
+class CCU_Check {
+
+	/** Post meta holding the latest result of a product. */
+	const META = '_ccu_result';
+
+	/** Option holding when the last full check started and finished. */
+	const RUN_OPTION = 'ccu_run';
+
+	/** Products changed during this request, checked again at the end of it. */
+	private static $changed = array();
+
+	/**
+	 * Hooks: products saved after a full check are checked again, so the list stays current.
+	 */
+	public static function init() {
+		add_action( 'woocommerce_new_product', array( __CLASS__, 'queue' ) );
+		add_action( 'woocommerce_update_product', array( __CLASS__, 'queue' ) );
+		add_action( 'woocommerce_new_product_variation', array( __CLASS__, 'queue_parent' ) );
+		add_action( 'woocommerce_update_product_variation', array( __CLASS__, 'queue_parent' ) );
+		add_action( 'transition_post_status', array( __CLASS__, 'queue_status' ), 10, 3 );
+		add_action( 'shutdown', array( __CLASS__, 'run_queue' ) );
+	}
+
+	/**
+	 * Remember a saved product.
+	 *
+	 * @param int $id Product ID.
+	 */
+	public static function queue( $id ) {
+		self::$changed[ (int) $id ] = true;
+	}
+
+	/**
+	 * Remember a product that was published or unpublished without a normal save (for example on a schedule).
+	 *
+	 * @param string  $new  New status.
+	 * @param string  $old  Old status.
+	 * @param WP_Post $post Post.
+	 */
+	public static function queue_status( $new, $old, $post ) {
+		if ( $new !== $old && 'product' === $post->post_type ) {
+			self::queue( $post->ID );
+		}
+	}
+
+	/**
+	 * Remember the parent of a saved variation.
+	 *
+	 * @param int $id Variation ID.
+	 */
+	public static function queue_parent( $id ) {
+		$parent = wp_get_post_parent_id( (int) $id );
+		if ( $parent ) {
+			self::$changed[ (int) $parent ] = true;
+		}
+	}
+
+	/**
+	 * Check the saved products again, once the save has finished.
+	 * Only after the owner has run a check at least once.
+	 */
+	public static function run_queue() {
+		if ( ! self::$changed || ! get_option( self::RUN_OPTION ) ) {
+			return;
+		}
+		foreach ( array_keys( self::$changed ) as $id ) {
+			if ( 'product' === get_post_type( $id ) ) {
+				self::check( $id );
+			}
+		}
+		self::$changed = array();
+	}
+
+	/**
+	 * Published products, oldest first.
+	 *
+	 * @return int[]
+	 */
+	public static function product_ids() {
+		return array_map(
+			'intval',
+			get_posts(
+				array(
+					'post_type'      => 'product',
+					'post_status'    => 'publish',
+					'fields'         => 'ids',
+					'posts_per_page' => -1,
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+					'no_found_rows'  => true,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Facts about a product, for CCU_Rules::analyze().
+	 *
+	 * @param WC_Product $product Product.
+	 * @return array
+	 */
+	public static function facts( $product ) {
+		$type = $product->get_type();
+		// WooCommerce Subscriptions has its own names for simple and variable products.
+		$same = array(
+			'subscription'          => 'simple',
+			'variable-subscription' => 'variable',
+		);
+		$type = $same[ $type ] ?? $type;
+		$f    = array(
+			'type'         => in_array( $type, array( 'simple', 'variable', 'grouped', 'external' ), true ) ? $type : 'other',
+			'price'        => (string) $product->get_price( 'edit' ),
+			'regular'      => (string) $product->get_regular_price( 'edit' ),
+			'sale'         => (string) $product->get_sale_price( 'edit' ),
+			'sale_to'      => $product->get_date_on_sale_to( 'edit' ) ? $product->get_date_on_sale_to( 'edit' )->getTimestamp() : null,
+			'now'          => time(),
+			'image_id'     => (int) $product->get_image_id( 'edit' ),
+			'categories'   => $product->get_category_ids( 'edit' ),
+			'default_cat'  => (int) get_option( 'default_product_cat', 0 ),
+			'words'        => CCU_Rules::words( CCU_Rules::plain( $product->get_description( 'edit' ) . ' ' . $product->get_short_description( 'edit' ) ) ),
+			'sku'          => (string) $product->get_sku( 'edit' ),
+			// WooCommerce ignores the product's own stock settings when stock management is off for the shop.
+			'manage_stock' => 'yes' === get_option( 'woocommerce_manage_stock' ) && $product->get_manage_stock( 'edit' ),
+			'no_stock_at'  => (float) get_option( 'woocommerce_notify_no_stock_amount', 0 ),
+			'stock_qty'    => $product->get_stock_quantity( 'edit' ),
+			'stock_status' => (string) $product->get_stock_status( 'edit' ),
+			'backorders'   => (string) $product->get_backorders( 'edit' ),
+			'same_name'    => self::same_name_count( $product ),
+		);
+
+		if ( $f['image_id'] > 0 ) {
+			$f['image_ok']  = wp_attachment_is_image( $f['image_id'] );
+			$f['image_alt'] = (string) get_post_meta( $f['image_id'], '_wp_attachment_image_alt', true );
+		}
+
+		if ( 'variable' === $type ) {
+			$variations = 0;
+			$unpriced   = 0;
+			foreach ( $product->get_children() as $vid ) {
+				$v = wc_get_product( $vid );
+				if ( ! $v || 'publish' !== $v->get_status() ) {
+					continue; // Disabled variations are not offered to customers.
+				}
+				++$variations;
+				if ( '' === (string) $v->get_price( 'edit' ) ) {
+					++$unpriced;
+				}
+			}
+			$f['variations'] = $variations;
+			$f['unpriced']   = $unpriced;
+		} elseif ( 'grouped' === $type ) {
+			$f['children'] = count( array_filter( array_map( 'wc_get_product', $product->get_children() ) ) );
+		} elseif ( 'external' === $type ) {
+			$f['product_url'] = (string) $product->get_product_url( 'edit' );
+		}
+
+		/**
+		 * Filter the facts the checks use for a product, for example to add data from another plugin.
+		 *
+		 * @param array      $f       Facts (see CCU_Rules::analyze()).
+		 * @param WC_Product $product Product.
+		 */
+		return apply_filters( 'ccu_product_facts', $f, $product );
+	}
+
+	/**
+	 * How many other published products have exactly the same name.
+	 *
+	 * @param WC_Product $product Product.
+	 * @return int
+	 */
+	private static function same_name_count( $product ) {
+		$name = (string) $product->get_name( 'edit' );
+		if ( '' === trim( $name ) ) {
+			return 0;
+		}
+		$ids = get_posts(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => 'publish',
+				'title'          => $name,
+				'fields'         => 'ids',
+				'posts_per_page' => 6,
+				'no_found_rows'  => true,
+			)
+		);
+		return count( array_diff( array_map( 'intval', $ids ), array( (int) $product->get_id() ) ) );
+	}
+
+	/**
+	 * Check one product and store the result.
+	 *
+	 * @param int $id Product ID.
+	 * @return array|null The stored result, or null when the product cannot be checked.
+	 */
+	public static function check( $id ) {
+		$product = wc_get_product( $id );
+		if ( ! $product || 'publish' !== $product->get_status() ) {
+			delete_post_meta( (int) $id, self::META );
+			return null;
+		}
+		try {
+			$issues = CCU_Rules::analyze( self::facts( $product ) );
+			/**
+			 * Filter the problems found for a product. Give your own codes a text with ccu_issue_message.
+			 *
+			 * @param array      $issues  List of [code, level, args]. Level is error, warn or info.
+			 * @param WC_Product $product Product.
+			 */
+			$issues = (array) apply_filters( 'ccu_product_issues', $issues, $product );
+		} catch ( \Throwable $e ) {
+			// One broken product (or another plugin's code) must not stop the check of all the others.
+			$issues = array( array( 'check_failed', 'warn', array( $e->getMessage() ) ) );
+		}
+		$result = array(
+			'time'   => time(),
+			'issues' => $issues,
+			'status' => CCU_Rules::status( $issues ),
+		);
+		update_post_meta( (int) $id, self::META, $result );
+		return $result;
+	}
+
+	/**
+	 * Text of one issue, for people.
+	 *
+	 * @param array $issue [code, level, args].
+	 * @return string
+	 */
+	public static function message( array $issue ) {
+		list( $code, , $a ) = array_pad( $issue, 3, array() );
+		$a                  = (array) $a;
+		switch ( $code ) {
+			case 'no_price':
+				return __( 'No price. WooCommerce hides the "Add to cart" button, so nobody can buy it.', 'catalog-checkup' );
+			case 'no_variation_price':
+				return __( 'None of the variations has a price (or there are no variations), so nobody can buy this product.', 'catalog-checkup' );
+			case 'variations_unpriced':
+				/* translators: 1: variations without a price, 2: all enabled variations. */
+				return sprintf( __( '%1$d of %2$d variations have no price. Customers cannot choose them.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ), (int) ( $a[1] ?? 0 ) );
+			case 'zero_price':
+				return __( 'The price is 0. If the product is not meant to be free, customers can order it for nothing.', 'catalog-checkup' );
+			case 'sale_not_lower':
+				/* translators: 1: sale price, 2: regular price. */
+				return sprintf( __( 'The sale price (%1$s) is not lower than the regular price (%2$s). The "Sale" badge is misleading.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ), (string) ( $a[1] ?? '' ) );
+			case 'sale_ended':
+				return sprintf(
+					/* translators: %s: date the sale ended. */
+					__( 'The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running.', 'catalog-checkup' ),
+					wp_date( get_option( 'date_format' ), (int) ( $a[0] ?? 0 ) )
+				);
+			case 'grouped_empty':
+				return __( 'This grouped product contains no products.', 'catalog-checkup' );
+			case 'external_no_url':
+				return __( 'The buy button has no link: the "Product URL" of this external product is empty.', 'catalog-checkup' );
+			case 'external_bad_url':
+				/* translators: %s: the link. */
+				return sprintf( __( 'The buy button links to "%s", which is not a full web address.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
+			case 'no_image':
+				return __( 'No product image. Customers cannot see what they are buying, and the shop shows a placeholder.', 'catalog-checkup' );
+			case 'image_missing':
+				return __( 'The product image was deleted from the Media Library, so the shop shows a placeholder.', 'catalog-checkup' );
+			case 'no_alt':
+				return __( 'The product image has no alternative text. Screen readers and image search cannot tell what it shows.', 'catalog-checkup' );
+			case 'no_category':
+				return __( 'No category (or only the default "Uncategorized"). Customers browsing categories will not find it.', 'catalog-checkup' );
+			case 'no_description':
+				return __( 'No description at all. Customers and search engines learn nothing about the product.', 'catalog-checkup' );
+			case 'thin_description':
+				/* translators: %d: number of words. */
+				return sprintf( __( 'The description is very short (%d words).', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+			case 'stock_qty_missing':
+				return __( 'Stock is managed, but no quantity is set.', 'catalog-checkup' );
+			case 'negative_stock':
+				/* translators: %d: stock quantity. */
+				return sprintf( __( 'The stock quantity is negative (%d). More was sold than you had.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+			case 'stock_says_in':
+				/* translators: %d: stock quantity. */
+				return sprintf( __( 'Marked "In stock" but the quantity is %d and backorders are off. Usually caused by an import or another plugin.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+			case 'stock_says_out':
+				/* translators: %d: stock quantity. */
+				return sprintf( __( 'Marked "Out of stock" although %d are in stock. You may be losing sales.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+			case 'check_failed':
+				/* translators: %s: error message. */
+				return sprintf( __( 'This product could not be checked: %s', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
+			case 'external_no_price':
+				return __( 'No price. The buy button works, but customers do not see what it costs before they click.', 'catalog-checkup' );
+			case 'no_sku':
+				return __( 'No SKU. SKUs help with imports, stock lists and price-comparison sites.', 'catalog-checkup' );
+			case 'same_name':
+				/* translators: %d: number of other products. */
+				return sprintf( __( 'Another %d published product(s) have exactly the same name. Customers may not tell them apart.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+		}
+		/**
+		 * Text of a problem that was added with the ccu_product_issues filter.
+		 *
+		 * @param string $text  Text to show. Default: the code.
+		 * @param array  $issue [code, level, args].
+		 */
+		return (string) apply_filters( 'ccu_issue_message', (string) $code, $issue );
+	}
+
+	/**
+	 * Short label of an issue type, for the summary.
+	 *
+	 * @param string $code Issue code.
+	 * @return string
+	 */
+	public static function label( $code ) {
+		$labels = array(
+			'no_price'            => __( 'No price', 'catalog-checkup' ),
+			'no_variation_price'  => __( 'Variable product with no priced variation', 'catalog-checkup' ),
+			'sale_not_lower'      => __( 'Sale price not lower than regular price', 'catalog-checkup' ),
+			'external_no_url'     => __( 'Buy button with no link', 'catalog-checkup' ),
+			'external_bad_url'    => __( 'Buy button with a broken link', 'catalog-checkup' ),
+			'zero_price'          => __( 'Price is 0', 'catalog-checkup' ),
+			'variations_unpriced' => __( 'Some variations have no price', 'catalog-checkup' ),
+			'sale_ended'          => __( 'Ended sale still active', 'catalog-checkup' ),
+			'grouped_empty'       => __( 'Empty grouped product', 'catalog-checkup' ),
+			'no_image'            => __( 'No image', 'catalog-checkup' ),
+			'image_missing'       => __( 'Image deleted', 'catalog-checkup' ),
+			'no_category'         => __( 'No category', 'catalog-checkup' ),
+			'no_description'      => __( 'No description', 'catalog-checkup' ),
+			'stock_qty_missing'   => __( 'Stock quantity missing', 'catalog-checkup' ),
+			'negative_stock'      => __( 'Negative stock', 'catalog-checkup' ),
+			'stock_says_in'       => __( '"In stock" with no stock', 'catalog-checkup' ),
+			'stock_says_out'      => __( '"Out of stock" with stock', 'catalog-checkup' ),
+			'check_failed'        => __( 'Could not be checked', 'catalog-checkup' ),
+			'external_no_price'   => __( 'External product with no price', 'catalog-checkup' ),
+			'thin_description'    => __( 'Very short description', 'catalog-checkup' ),
+			'no_alt'              => __( 'Image without alternative text', 'catalog-checkup' ),
+			'no_sku'              => __( 'No SKU', 'catalog-checkup' ),
+			'same_name'           => __( 'Same name as another product', 'catalog-checkup' ),
+		);
+		return $labels[ $code ] ?? (string) $code;
+	}
+}

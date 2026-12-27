@@ -1,0 +1,298 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Catalog Checkup 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"X-Domain: catalog-checkup\n"
+
+msgid "Catalog Checkup for WooCommerce"
+msgstr ""
+
+msgid "Finds products that lose sales: no price, a buy button with no link, a sale price that is not lower, no image, no category, wrong stock status and more. Reads only your own WooCommerce data; it never visits any website."
+msgstr ""
+
+msgid "Kiamars Jahangiry"
+msgstr ""
+
+msgid "Catalog Checkup needs WooCommerce to be installed and active."
+msgstr ""
+
+msgid "Catalog Checkup"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Getting the list of products…"
+msgstr ""
+
+#, php-format
+msgid "Checked %1$d of %2$d products. Needs attention: %3$d."
+msgstr ""
+
+msgid "Done. Loading the report…"
+msgstr ""
+
+msgid "Stopped. The products checked so far are in the report below (refresh the page)."
+msgstr ""
+
+msgid "There are no published products to check."
+msgstr ""
+
+msgid "The check could not continue. Please refresh the page and try again."
+msgstr ""
+
+msgid "Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed."
+msgstr ""
+
+#, php-format
+msgid "Last full check: %s"
+msgstr ""
+
+msgid "The last full check was stopped before the end."
+msgstr ""
+
+msgid "Not checked yet."
+msgstr ""
+
+msgid "Check all products"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "What was found"
+msgstr ""
+
+#, php-format
+msgid "Needs attention (%s)"
+msgstr ""
+
+#, php-format
+msgid "Problems (%s)"
+msgstr ""
+
+#, php-format
+msgid "Warnings (%s)"
+msgstr ""
+
+#, php-format
+msgid "All checked (%s)"
+msgstr ""
+
+#, php-format
+msgid "Showing: %s"
+msgstr ""
+
+msgid "show everything that needs attention"
+msgstr ""
+
+msgid "Nothing to show here."
+msgstr ""
+
+msgid "Product"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "What to fix"
+msgstr ""
+
+msgid "Last checked"
+msgstr ""
+
+msgid "Actions"
+msgstr ""
+
+msgid "View in shop"
+msgstr ""
+
+msgid "Nothing to fix."
+msgstr ""
+
+#, php-format
+msgid "%s ago"
+msgstr ""
+
+#, php-format
+msgid "Check again: %s"
+msgstr ""
+
+msgid "Check again"
+msgstr ""
+
+msgid "problem"
+msgstr ""
+
+msgid "warning"
+msgstr ""
+
+msgid "tip"
+msgstr ""
+
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+msgid "Problem"
+msgstr ""
+
+msgid "Warning"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "You are not allowed to do this."
+msgstr ""
+
+msgid "No price. WooCommerce hides the \"Add to cart\" button, so nobody can buy it."
+msgstr ""
+
+msgid "None of the variations has a price (or there are no variations), so nobody can buy this product."
+msgstr ""
+
+#, php-format
+msgid "%1$d of %2$d variations have no price. Customers cannot choose them."
+msgstr ""
+
+msgid "The price is 0. If the product is not meant to be free, customers can order it for nothing."
+msgstr ""
+
+#, php-format
+msgid "The sale price (%1$s) is not lower than the regular price (%2$s). The \"Sale\" badge is misleading."
+msgstr ""
+
+#, php-format
+msgid "The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running."
+msgstr ""
+
+msgid "This grouped product contains no products."
+msgstr ""
+
+msgid "The buy button has no link: the \"Product URL\" of this external product is empty."
+msgstr ""
+
+#, php-format
+msgid "The buy button links to \"%s\", which is not a full web address."
+msgstr ""
+
+msgid "No product image. Customers cannot see what they are buying, and the shop shows a placeholder."
+msgstr ""
+
+msgid "The product image was deleted from the Media Library, so the shop shows a placeholder."
+msgstr ""
+
+msgid "The product image has no alternative text. Screen readers and image search cannot tell what it shows."
+msgstr ""
+
+msgid "No category (or only the default \"Uncategorized\"). Customers browsing categories will not find it."
+msgstr ""
+
+msgid "No description at all. Customers and search engines learn nothing about the product."
+msgstr ""
+
+#, php-format
+msgid "The description is very short (%d words)."
+msgstr ""
+
+msgid "Stock is managed, but no quantity is set."
+msgstr ""
+
+#, php-format
+msgid "The stock quantity is negative (%d). More was sold than you had."
+msgstr ""
+
+#, php-format
+msgid "Marked \"In stock\" but the quantity is %d and backorders are off. Usually caused by an import or another plugin."
+msgstr ""
+
+#, php-format
+msgid "Marked \"Out of stock\" although %d are in stock. You may be losing sales."
+msgstr ""
+
+#, php-format
+msgid "This product could not be checked: %s"
+msgstr ""
+
+msgid "No price. The buy button works, but customers do not see what it costs before they click."
+msgstr ""
+
+msgid "No SKU. SKUs help with imports, stock lists and price-comparison sites."
+msgstr ""
+
+#, php-format
+msgid "Another %d published product(s) have exactly the same name. Customers may not tell them apart."
+msgstr ""
+
+msgid "No price"
+msgstr ""
+
+msgid "Variable product with no priced variation"
+msgstr ""
+
+msgid "Sale price not lower than regular price"
+msgstr ""
+
+msgid "Buy button with no link"
+msgstr ""
+
+msgid "Buy button with a broken link"
+msgstr ""
+
+msgid "Price is 0"
+msgstr ""
+
+msgid "Some variations have no price"
+msgstr ""
+
+msgid "Ended sale still active"
+msgstr ""
+
+msgid "Empty grouped product"
+msgstr ""
+
+msgid "No image"
+msgstr ""
+
+msgid "Image deleted"
+msgstr ""
+
+msgid "No category"
+msgstr ""
+
+msgid "No description"
+msgstr ""
+
+msgid "Stock quantity missing"
+msgstr ""
+
+msgid "Negative stock"
+msgstr ""
+
+msgid "\"In stock\" with no stock"
+msgstr ""
+
+msgid "\"Out of stock\" with stock"
+msgstr ""
+
+msgid "Could not be checked"
+msgstr ""
+
+msgid "External product with no price"
+msgstr ""
+
+msgid "Very short description"
+msgstr ""
+
+msgid "Image without alternative text"
+msgstr ""
+
+msgid "No SKU"
+msgstr ""
+
+msgid "Same name as another product"
+msgstr ""

@@ -1,0 +1,299 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Catalog Checkup 1.0.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fa_IR\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: catalog-checkup\n"
+
+msgid "Catalog Checkup for WooCommerce"
+msgstr "چکاپ محصولات ووکامرس"
+
+msgid "Finds products that lose sales: no price, a buy button with no link, a sale price that is not lower, no image, no category, wrong stock status and more. Reads only your own WooCommerce data; it never visits any website."
+msgstr "محصولاتی را پیدا می‌کند که فروش را از دست می‌دهند: بدون قیمت، دکمه خرید بدون لینک، قیمت حراجی که کمتر نیست، بدون تصویر، بدون دسته‌بندی، وضعیت موجودی اشتباه و موارد دیگر. فقط اطلاعات ووکامرس خود شما را می‌خواند و به هیچ وب‌سایتی سر نمی‌زند."
+
+msgid "Kiamars Jahangiry"
+msgstr "کیامرث جهانگیری"
+
+msgid "Catalog Checkup needs WooCommerce to be installed and active."
+msgstr "افزونه چکاپ محصولات برای کار به ووکامرس نصب‌شده و فعال نیاز دارد."
+
+msgid "Catalog Checkup"
+msgstr "چکاپ محصولات"
+
+msgid "Open"
+msgstr "باز کردن"
+
+msgid "Getting the list of products…"
+msgstr "در حال گرفتن فهرست محصولات…"
+
+#, php-format
+msgid "Checked %1$d of %2$d products. Needs attention: %3$d."
+msgstr "%1$d از %2$d محصول بررسی شد. نیازمند رسیدگی: %3$d."
+
+msgid "Done. Loading the report…"
+msgstr "تمام شد. در حال بارگذاری گزارش…"
+
+msgid "Stopped. The products checked so far are in the report below (refresh the page)."
+msgstr "متوقف شد. محصولاتی که تا اینجا بررسی شده‌اند در گزارش زیر هستند (صفحه را تازه کنید)."
+
+msgid "There are no published products to check."
+msgstr "هیچ محصول منتشرشده‌ای برای بررسی وجود ندارد."
+
+msgid "The check could not continue. Please refresh the page and try again."
+msgstr "بررسی نتوانست ادامه پیدا کند. لطفاً صفحه را تازه کنید و دوباره امتحان کنید."
+
+msgid "Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed."
+msgstr "محصولاتی را پیدا می‌کند که فروش را از دست می‌دهند یا ناقص به نظر می‌رسند: بدون قیمت، دکمه خرید بدون لینک، قیمت حراجی که کمتر نیست، بدون تصویر یا دسته‌بندی، موجودی‌ای که با هم جور نیست و موارد دیگر. فقط اطلاعات ووکامرس خود شما خوانده می‌شود؛ به هیچ وب‌سایتی سر زده نمی‌شود و چیزی تغییر نمی‌کند."
+
+#, php-format
+msgid "Last full check: %s"
+msgstr "آخرین بررسی کامل: %s"
+
+msgid "The last full check was stopped before the end."
+msgstr "آخرین بررسی کامل پیش از پایان متوقف شد."
+
+msgid "Not checked yet."
+msgstr "هنوز بررسی نشده است."
+
+msgid "Check all products"
+msgstr "بررسی همه محصولات"
+
+msgid "Stop"
+msgstr "توقف"
+
+msgid "What was found"
+msgstr "چه چیزهایی پیدا شد"
+
+#, php-format
+msgid "Needs attention (%s)"
+msgstr "نیازمند رسیدگی (%s)"
+
+#, php-format
+msgid "Problems (%s)"
+msgstr "مشکل‌ها (%s)"
+
+#, php-format
+msgid "Warnings (%s)"
+msgstr "هشدارها (%s)"
+
+#, php-format
+msgid "All checked (%s)"
+msgstr "همه بررسی‌شده‌ها (%s)"
+
+#, php-format
+msgid "Showing: %s"
+msgstr "در حال نمایش: %s"
+
+msgid "show everything that needs attention"
+msgstr "نمایش همه مواردی که نیاز به رسیدگی دارند"
+
+msgid "Nothing to show here."
+msgstr "اینجا چیزی برای نمایش نیست."
+
+msgid "Product"
+msgstr "محصول"
+
+msgid "Result"
+msgstr "نتیجه"
+
+msgid "What to fix"
+msgstr "چه چیزی باید درست شود"
+
+msgid "Last checked"
+msgstr "آخرین بررسی"
+
+msgid "Actions"
+msgstr "کارها"
+
+msgid "View in shop"
+msgstr "دیدن در فروشگاه"
+
+msgid "Nothing to fix."
+msgstr "چیزی برای درست کردن نیست."
+
+#, php-format
+msgid "%s ago"
+msgstr "%s پیش"
+
+#, php-format
+msgid "Check again: %s"
+msgstr "بررسی دوباره: %s"
+
+msgid "Check again"
+msgstr "بررسی دوباره"
+
+msgid "problem"
+msgstr "مشکل"
+
+msgid "warning"
+msgstr "هشدار"
+
+msgid "tip"
+msgstr "پیشنهاد"
+
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr "%1$s (%2$s)"
+
+msgid "Problem"
+msgstr "مشکل"
+
+msgid "Warning"
+msgstr "هشدار"
+
+msgid "OK"
+msgstr "سالم"
+
+msgid "You are not allowed to do this."
+msgstr "شما اجازه انجام این کار را ندارید."
+
+msgid "No price. WooCommerce hides the \"Add to cart\" button, so nobody can buy it."
+msgstr "قیمت ندارد. ووکامرس دکمه «افزودن به سبد خرید» را پنهان می‌کند و کسی نمی‌تواند آن را بخرد."
+
+msgid "None of the variations has a price (or there are no variations), so nobody can buy this product."
+msgstr "هیچ‌کدام از متغیرها قیمت ندارند (یا متغیری وجود ندارد)، پس کسی نمی‌تواند این محصول را بخرد."
+
+#, php-format
+msgid "%1$d of %2$d variations have no price. Customers cannot choose them."
+msgstr "%1$d متغیر از %2$d متغیر قیمت ندارند. مشتری نمی‌تواند آن‌ها را انتخاب کند."
+
+msgid "The price is 0. If the product is not meant to be free, customers can order it for nothing."
+msgstr "قیمت ۰ است. اگر این محصول قرار نیست رایگان باشد، مشتری می‌تواند آن را مجانی سفارش دهد."
+
+#, php-format
+msgid "The sale price (%1$s) is not lower than the regular price (%2$s). The \"Sale\" badge is misleading."
+msgstr "قیمت حراج (%1$s) از قیمت عادی (%2$s) کمتر نیست. برچسب «حراج» گمراه‌کننده است."
+
+#, php-format
+msgid "The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running."
+msgstr "حراج در تاریخ %s تمام شده، اما محصول هنوز با قیمت حراج فروخته می‌شود. ممکن است کارهای زمان‌بندی‌شده وردپرس (WP-Cron) اجرا نشوند."
+
+msgid "This grouped product contains no products."
+msgstr "این محصول گروهی هیچ محصولی ندارد."
+
+msgid "The buy button has no link: the \"Product URL\" of this external product is empty."
+msgstr "دکمه خرید لینک ندارد: «آدرس محصول» در این محصول خارجی خالی است."
+
+#, php-format
+msgid "The buy button links to \"%s\", which is not a full web address."
+msgstr "دکمه خرید به «%s» لینک شده که یک آدرس کامل وب نیست."
+
+msgid "No product image. Customers cannot see what they are buying, and the shop shows a placeholder."
+msgstr "تصویر محصول ندارد. مشتری نمی‌بیند چه چیزی می‌خرد و فروشگاه یک تصویر خالی نشان می‌دهد."
+
+msgid "The product image was deleted from the Media Library, so the shop shows a placeholder."
+msgstr "تصویر محصول از کتابخانه رسانه حذف شده و فروشگاه به جای آن تصویر پیش‌فرض نشان می‌دهد."
+
+msgid "The product image has no alternative text. Screen readers and image search cannot tell what it shows."
+msgstr "تصویر محصول متن جایگزین (alt) ندارد. صفحه‌خوان‌ها و جستجوی تصویر نمی‌فهمند تصویر چه چیزی را نشان می‌دهد."
+
+msgid "No category (or only the default \"Uncategorized\"). Customers browsing categories will not find it."
+msgstr "دسته‌بندی ندارد (یا فقط دسته پیش‌فرض «دسته‌بندی نشده»). مشتریانی که از راه دسته‌ها می‌گردند آن را پیدا نمی‌کنند."
+
+msgid "No description at all. Customers and search engines learn nothing about the product."
+msgstr "هیچ توضیحی ندارد. مشتری و موتورهای جستجو چیزی درباره محصول نمی‌فهمند."
+
+#, php-format
+msgid "The description is very short (%d words)."
+msgstr "توضیحات خیلی کوتاه است (%d کلمه)."
+
+msgid "Stock is managed, but no quantity is set."
+msgstr "مدیریت موجودی روشن است، اما تعدادی وارد نشده است."
+
+#, php-format
+msgid "The stock quantity is negative (%d). More was sold than you had."
+msgstr "موجودی منفی است (%d). بیشتر از آنچه داشتید فروخته شده است."
+
+#, php-format
+msgid "Marked \"In stock\" but the quantity is %d and backorders are off. Usually caused by an import or another plugin."
+msgstr "وضعیت «موجود» است اما تعداد %d است و پیش‌خرید خاموش است. معمولاً کار درون‌ریزی یا یک افزونه دیگر است."
+
+#, php-format
+msgid "Marked \"Out of stock\" although %d are in stock. You may be losing sales."
+msgstr "وضعیت «ناموجود» است با اینکه %d عدد موجود است. ممکن است فروش را از دست بدهید."
+
+#, php-format
+msgid "This product could not be checked: %s"
+msgstr "این محصول بررسی نشد: %s"
+
+msgid "No price. The buy button works, but customers do not see what it costs before they click."
+msgstr "بدون قیمت. دکمه خرید کار می‌کند، اما مشتری پیش از کلیک نمی‌داند قیمت چقدر است."
+
+msgid "No SKU. SKUs help with imports, stock lists and price-comparison sites."
+msgstr "شناسه انبار (SKU) ندارد. SKU در درون‌ریزی، فهرست موجودی و سایت‌های مقایسه قیمت کمک می‌کند."
+
+#, php-format
+msgid "Another %d published product(s) have exactly the same name. Customers may not tell them apart."
+msgstr "%d محصول منتشرشده دیگر دقیقاً همین نام را دارند. ممکن است مشتری آن‌ها را از هم تشخیص ندهد."
+
+msgid "No price"
+msgstr "بدون قیمت"
+
+msgid "Variable product with no priced variation"
+msgstr "محصول متغیر بدون هیچ متغیر قیمت‌دار"
+
+msgid "Sale price not lower than regular price"
+msgstr "قیمت حراج کمتر از قیمت عادی نیست"
+
+msgid "Buy button with no link"
+msgstr "دکمه خرید بدون لینک"
+
+msgid "Buy button with a broken link"
+msgstr "دکمه خرید با لینک خراب"
+
+msgid "Price is 0"
+msgstr "قیمت ۰"
+
+msgid "Some variations have no price"
+msgstr "بعضی متغیرها قیمت ندارند"
+
+msgid "Ended sale still active"
+msgstr "حراج تمام‌شده هنوز فعال است"
+
+msgid "Empty grouped product"
+msgstr "محصول گروهی خالی"
+
+msgid "No image"
+msgstr "بدون تصویر"
+
+msgid "Image deleted"
+msgstr "تصویر حذف شده"
+
+msgid "No category"
+msgstr "بدون دسته‌بندی"
+
+msgid "No description"
+msgstr "بدون توضیحات"
+
+msgid "Stock quantity missing"
+msgstr "تعداد موجودی وارد نشده"
+
+msgid "Negative stock"
+msgstr "موجودی منفی"
+
+msgid "\"In stock\" with no stock"
+msgstr "«موجود» بدون موجودی"
+
+msgid "\"Out of stock\" with stock"
+msgstr "«ناموجود» با موجودی"
+
+msgid "Could not be checked"
+msgstr "بررسی نشد"
+
+msgid "External product with no price"
+msgstr "محصول خارجی بدون قیمت"
+
+msgid "Very short description"
+msgstr "توضیحات خیلی کوتاه"
+
+msgid "Image without alternative text"
+msgstr "تصویر بدون متن جایگزین"
+
+msgid "No SKU"
+msgstr "بدون SKU"
+
+msgid "Same name as another product"
+msgstr "هم‌نام با محصول دیگر"
