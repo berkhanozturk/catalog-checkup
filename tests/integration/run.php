@@ -307,6 +307,87 @@ foreach ( array_keys( CATALOGCHECKUP_Rules::codes() ) as $code ) {
 	catalogcheckup_ok( CATALOGCHECKUP_Check::label( $code ) !== $code && CATALOGCHECKUP_Check::message( array( $code, 'x', array( 1, 2 ) ) ) !== $code, "text for $code" );
 }
 
+// 12. The report screen, in each state it can be in.
+require_once ABSPATH . 'wp-admin/includes/admin.php';
+$admins = get_users(
+	array(
+		'role'   => 'administrator',
+		'number' => 1,
+	)
+);
+wp_set_current_user( $admins[0]->ID );
+/**
+ * The report for only these products.
+ *
+ * @param int[] $ids Products.
+ * @param array $get Query parameters.
+ * @return string
+ */
+function catalogcheckup_report( $ids, $get = array() ) {
+	$only = static function ( $q ) use ( $ids ) {
+		if ( 'product' === $q->get( 'post_type' ) ) {
+			$q->set( 'post__in', $ids );
+		}
+	};
+	add_action( 'pre_get_posts', $only );
+	$_GET = $get;
+	ob_start();
+	CATALOGCHECKUP_Admin::render();
+	$html = ob_get_clean();
+	$_GET = array();
+	remove_action( 'pre_get_posts', $only );
+	return $html;
+}
+$tip = static function ( $name, $url ) use ( $cat, $img, $desc ) {
+	$p = new WC_Product_External();
+	$p->set_name( $name );
+	$p->set_status( 'publish' );
+	$p->set_category_ids( array( $cat ) );
+	$p->set_image_id( $img );
+	$p->set_description( $desc );
+	$p->set_product_url( $url );
+	return catalogcheckup_save( $p );
+};
+$tips = array( $tip( 'CCU tip <b>one</b> ' . wp_rand(), 'https://example.com/p/1' ), $tip( 'CCU tip two ' . wp_rand(), 'https://example.com/search?q=two' ) );
+foreach ( array_merge( $tips, array( $ok, $bare, $twin ) ) as $id ) {
+	CATALOGCHECKUP_Check::check( $id );
+}
+
+$h = catalogcheckup_report( array( 0 ) );
+catalogcheckup_ok( false !== strpos( $h, 'catalogcheckup-is-new' ) && false !== strpos( $h, 'id="catalogcheckup-start"' ) && false === strpos( $h, '<table' ), 'report: nothing checked yet' );
+
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( false !== strpos( $h, 'Nothing urgent' ) && false !== strpos( $h, 'issue=external_no_price' ), 'report: only tips says so and lists them' );
+catalogcheckup_ok( false === strpos( $h, '<table' ) && false === strpos( $h, 'No products here' ), 'report: only tips has no empty list' );
+
+update_option( CATALOGCHECKUP_Check::RUN_OPTION, array( 'started' => time(), 'finished' => 0 ), false );
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( false === strpos( $h, 'Nothing urgent' ) && false !== strpos( $h, 'The check is not complete' ), 'report: a stopped check does not say all is well' );
+update_option( CATALOGCHECKUP_Check::RUN_OPTION, array( 'started' => time(), 'finished' => time() ), false );
+
+$h = catalogcheckup_report( $tips, array( 'show' => 'tips' ) );
+catalogcheckup_ok( 2 === substr_count( $h, 'catalogcheckup-tip"' ) && false === strpos( $h, 'catalogcheckup-good"' ), 'report: products with tips are not marked OK' );
+catalogcheckup_ok( false === strpos( $h, '<b>one</b>' ), 'report: product names are escaped' );
+
+$h    = catalogcheckup_report( $tips, array( 'issue' => 'external_no_price' ) );
+$text = esc_html( CATALOGCHECKUP_Check::message( array( 'external_no_price', 'info', array() ) ) );
+catalogcheckup_ok( 1 === substr_count( $h, $text ) && 2 === substr_count( $h, 'data-product=' ), 'report: the same text is shown once, not per product' );
+catalogcheckup_ok( false !== strpos( $h, '<details>' ), 'report: other things found are kept, folded' );
+
+$h = catalogcheckup_report( array( $ok, $twin ), array( 'issue' => 'same_name' ) );
+catalogcheckup_ok( 2 === substr_count( $h, 'have exactly the same name' ), 'report: a text with details stays with its product' );
+
+$h = catalogcheckup_report( array_merge( $tips, array( $bare ) ) );
+catalogcheckup_ok( false !== strpos( $h, 'catalogcheckup-is-error' ) && 1 === substr_count( $h, 'data-product=' ), 'report: problems first' );
+catalogcheckup_ok( strpos( $h, 'issue=no_price' ) < strpos( $h, 'issue=no_image' ) && strpos( $h, 'issue=no_image' ) < strpos( $h, 'issue=no_sku' ), 'report: problems, then warnings, then tips' );
+
+$h = catalogcheckup_report( $tips, array( 'show' => 'nonsense', 'issue' => '<script>' ) );
+catalogcheckup_ok( false !== strpos( $h, 'Nothing urgent' ) && false === strpos( $h, '<script' ), 'report: unknown filters show the overview' );
+$h = catalogcheckup_report( $tips, array( 'issue' => 'no_price' ) );
+catalogcheckup_ok( false !== strpos( $h, 'No products here' ), 'report: a kind that is fixed says so' );
+wp_set_current_user( 0 );
+catalogcheckup_ok( '' === catalogcheckup_report( $tips ), 'report: nothing without permission' );
+
 // Clean up.
 foreach ( array_reverse( $made ) as $id ) {
 	wp_delete_post( $id, true );

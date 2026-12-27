@@ -1,10 +1,10 @@
 # Catalog Checkup for WooCommerce
 
-Finds the products in your shop that need fixing: no price, a buy button with no link, a sale price that is not lower, no image, stock that does not add up, and more. Click one button and get a list, worst first.
+Finds the products in your shop that need fixing: no price, a buy button with no link, a sale price that is not lower, no image, stock that does not add up, and more. Click one button and see what to fix first.
 
 It reads **only your own WooCommerce data**. It visits no website, sends nothing anywhere and changes nothing. There is no account and no paid version.
 
-![The report: a count for each kind of problem, then the products to fix](docs/screenshots/report.png)
+![The report: how the shop is doing, what was found by urgency, then the products to fix](docs/screenshots/report.png)
 
 ## What it checks
 

@@ -8,6 +8,7 @@
 	}
 	var stop = document.getElementById( 'catalogcheckup-stop' );
 	var progress = document.getElementById( 'catalogcheckup-progress' );
+	var meter = document.getElementById( 'catalogcheckup-meter' );
 	var size = parseInt( cfg.batch, 10 ) || 20;
 	var stopped = false;
 
@@ -43,7 +44,9 @@
 
 	function busy( on ) {
 		start.disabled = on;
+		start.hidden = on;
 		stop.hidden = ! on;
+		meter.hidden = ! on;
 		if ( on ) {
 			stop.focus();
 		}
@@ -54,8 +57,8 @@
 		var bad = 0;
 		function next() {
 			if ( stopped ) {
-				busy( false );
 				say( cfg.stopped );
+				window.location.reload();
 				return;
 			}
 			if ( i >= ids.length ) {
@@ -69,6 +72,7 @@
 				.then( function ( d ) {
 					bad += parseInt( d.bad, 10 ) || 0;
 					i += chunk.length;
+					meter.value = Math.round( 100 * i / ids.length );
 					say( format( cfg.progress, i, ids.length, bad ) );
 					next();
 				} )
@@ -82,6 +86,7 @@
 
 	start.addEventListener( 'click', function () {
 		stopped = false;
+		meter.value = 0;
 		busy( true );
 		say( cfg.starting );
 		post( { action: 'catalogcheckup_ids' } )
@@ -102,6 +107,7 @@
 
 	stop.addEventListener( 'click', function () {
 		stopped = true;
+		stop.disabled = true;
 	} );
 
 	document.addEventListener( 'click', function ( e ) {

@@ -74,9 +74,9 @@ class CATALOGCHECKUP_Admin {
 				'batch'    => self::BATCH,
 				'starting' => __( 'Getting the list of products…', 'catalog-checkup' ),
 				/* translators: 1: products checked so far, 2: all products, 3: products with problems or warnings. */
-				'progress' => __( 'Checked %1$d of %2$d products. Needs attention: %3$d.', 'catalog-checkup' ),
+				'progress' => __( 'Checked %1$d of %2$d products. Needs attention: %3$d. Please keep this page open.', 'catalog-checkup' ),
 				'done'     => __( 'Done. Loading the report…', 'catalog-checkup' ),
-				'stopped'  => __( 'Stopped. The products checked so far are in the report below (refresh the page).', 'catalog-checkup' ),
+				'stopped'  => __( 'Stopped. Loading the products checked so far…', 'catalog-checkup' ),
 				'none'     => __( 'There are no published products to check.', 'catalog-checkup' ),
 				'failed'   => __( 'The check could not continue. Please refresh the page and try again.', 'catalog-checkup' ),
 			)
@@ -91,7 +91,7 @@ class CATALOGCHECKUP_Admin {
 			return;
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only filters.
-		$show  = isset( $_GET['show'] ) && in_array( $_GET['show'], array( 'all', 'error', 'warn' ), true ) ? sanitize_key( $_GET['show'] ) : 'problems';
+		$show  = isset( $_GET['show'] ) && in_array( $_GET['show'], array( 'all', 'error', 'warn', 'tips', 'problems' ), true ) ? sanitize_key( $_GET['show'] ) : '';
 		$issue = isset( $_GET['issue'] ) ? sanitize_key( $_GET['issue'] ) : '';
 		$paged = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
 		// phpcs:enable
@@ -117,8 +117,9 @@ class CATALOGCHECKUP_Admin {
 			'warn'  => 0,
 			'ok'    => 0,
 		);
+		$tips    = 0; // Products that are fine, but have a tip.
 		$by_code = array_fill_keys( array_keys( $codes ), 0 );
-		$rows    = array();
+		$all     = array();
 		$rank    = array(
 			'error' => 0,
 			'warn'  => 1,
@@ -131,15 +132,28 @@ class CATALOGCHECKUP_Admin {
 				continue;
 			}
 			++$counts[ $r['status'] ];
-			$has = array();
+			$tips += 'ok' === $r['status'] && $r['issues'] ? 1 : 0;
+			$has   = array();
 			foreach ( (array) $r['issues'] as $i ) {
 				if ( isset( $by_code[ $i[0] ] ) && ! isset( $has[ $i[0] ] ) ) {
 					++$by_code[ $i[0] ];
 					$has[ $i[0] ] = true;
 				}
 			}
+			$all[ $pid ] = array( $r, $has );
+		}
+		$urgent   = $counts['error'] + $counts['warn'];
+		$overview = '' === $issue && '' === $show;
+		if ( '' === $show ) {
+			$show = 'problems';
+		}
+		$rows = array();
+		foreach ( $all as $pid => $item ) {
+			list( $r, $has ) = $item;
 			if ( '' !== $issue ) {
 				$keep = isset( $has[ $issue ] );
+			} elseif ( 'tips' === $show ) {
+				$keep = 'ok' === $r['status'] && $r['issues'];
 			} else {
 				$keep = 'all' === $show || $show === $r['status'] || ( 'problems' === $show && 'ok' !== $r['status'] );
 			}
@@ -164,121 +178,100 @@ class CATALOGCHECKUP_Admin {
 		?>
 		<div class="wrap catalogcheckup-wrap">
 			<h1><?php esc_html_e( 'Catalog Checkup', 'catalog-checkup' ); ?></h1>
-			<p class="catalogcheckup-intro"><?php esc_html_e( 'Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed.', 'catalog-checkup' ); ?></p>
+			<?php self::render_status( $run, $counts, $tips ); ?>
 
-			<div class="catalogcheckup-bar">
-				<p>
-					<?php
-					if ( ! empty( $run['finished'] ) ) {
-						/* translators: %s: date and time. */
-						echo esc_html( sprintf( __( 'Last full check: %s', 'catalog-checkup' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $run['finished'] ) ) );
-					} elseif ( ! empty( $run['started'] ) ) {
-						esc_html_e( 'The last full check was stopped before the end.', 'catalog-checkup' );
-					} else {
-						esc_html_e( 'Not checked yet.', 'catalog-checkup' );
-					}
-					?>
-				</p>
-				<button type="button" class="button button-primary" id="catalogcheckup-start"><?php esc_html_e( 'Check all products', 'catalog-checkup' ); ?></button>
-				<button type="button" class="button" id="catalogcheckup-stop" hidden><?php esc_html_e( 'Stop', 'catalog-checkup' ); ?></button>
-			</div>
-			<p id="catalogcheckup-progress" class="catalogcheckup-progress" role="status" aria-live="polite"></p>
-
-			<?php if ( array_sum( $counts ) ) : ?>
-				<?php if ( array_sum( $by_code ) ) : ?>
-					<h2><?php esc_html_e( 'What was found', 'catalog-checkup' ); ?></h2>
-					<ul class="catalogcheckup-summary">
-						<?php foreach ( $by_code as $code => $n ) : ?>
-							<?php
-							if ( ! $n ) {
-								continue;
-							}
-							?>
-							<li class="catalogcheckup-<?php echo esc_attr( $codes[ $code ] ); ?>">
-								<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>"<?php echo $code === $issue ? ' aria-current="page"' : ''; ?>>
-									<span class="catalogcheckup-count"><?php echo esc_html( number_format_i18n( $n ) ); ?></span>
-									<?php echo esc_html( self::label_with_level( $code ) ); ?>
-								</a>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
-
-				<ul class="subsubsub catalogcheckup-filter">
-					<?php
-					$links = array(
-						/* translators: %s: number of products. */
-						'problems' => sprintf( __( 'Needs attention (%s)', 'catalog-checkup' ), number_format_i18n( $counts['error'] + $counts['warn'] ) ),
-						/* translators: %s: number of products. */
-						'error'    => sprintf( __( 'Problems (%s)', 'catalog-checkup' ), number_format_i18n( $counts['error'] ) ),
-						/* translators: %s: number of products. */
-						'warn'     => sprintf( __( 'Warnings (%s)', 'catalog-checkup' ), number_format_i18n( $counts['warn'] ) ),
-						/* translators: %s: number of products. */
-						'all'      => sprintf( __( 'All checked (%s)', 'catalog-checkup' ), number_format_i18n( array_sum( $counts ) ) ),
-					);
-					$last  = array_key_last( $links );
-					foreach ( $links as $key => $label ) {
-						$current = '' === $issue && $key === $show;
-						printf(
-							'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
-							esc_url( add_query_arg( 'show', $key, $base ) ),
-							$current ? ' class="current" aria-current="page"' : '',
-							esc_html( $label ),
-							$key === $last ? '' : ' |'
-						);
-					}
-					?>
-				</ul>
-				<br class="clear">
+			<?php if ( $all ) : ?>
+				<?php
+				if ( '' === $issue ) {
+					self::render_groups( $by_code, $base );
+				}
+				?>
 				<?php if ( '' !== $issue ) : ?>
-					<p class="catalogcheckup-showing">
+					<p><a class="catalogcheckup-back" href="<?php echo esc_url( $base ); ?>"><?php esc_html_e( 'Back to the overview', 'catalog-checkup' ); ?></a></p>
+					<div class="catalogcheckup-about catalogcheckup-<?php echo esc_attr( $codes[ $issue ] ); ?>">
+						<h2><?php echo esc_html( CATALOGCHECKUP_Check::label( $issue ) ); ?> <?php echo self::badge( $codes[ $issue ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></h2>
 						<?php
-						/* translators: %s: issue type. */
-						echo esc_html( sprintf( __( 'Showing: %s', 'catalog-checkup' ), CATALOGCHECKUP_Check::label( $issue ) ) );
+						// The same for every product: say it once here, not in every row.
+						$once = ! self::has_details( $rows, $issue );
+						if ( $once && $rows ) {
+							echo '<p>' . esc_html( CATALOGCHECKUP_Check::message( array( $issue, $codes[ $issue ], array() ) ) ) . '</p>';
+						}
 						?>
-						— <a href="<?php echo esc_url( $base ); ?>"><?php esc_html_e( 'show everything that needs attention', 'catalog-checkup' ); ?></a>
-					</p>
+					</div>
+				<?php else : ?>
+					<h2 id="catalogcheckup-products"><?php esc_html_e( 'Products', 'catalog-checkup' ); ?></h2>
+					<ul class="subsubsub catalogcheckup-filter">
+						<?php
+						$links = array(
+							/* translators: %s: number of products. */
+							'problems' => sprintf( __( 'Needs attention (%s)', 'catalog-checkup' ), number_format_i18n( $urgent ) ),
+							/* translators: %s: number of products. */
+							'error'    => sprintf( __( 'Problems (%s)', 'catalog-checkup' ), number_format_i18n( $counts['error'] ) ),
+							/* translators: %s: number of products. */
+							'warn'     => sprintf( __( 'Warnings (%s)', 'catalog-checkup' ), number_format_i18n( $counts['warn'] ) ),
+							/* translators: %s: number of products. */
+							'tips'     => sprintf( __( 'Only tips (%s)', 'catalog-checkup' ), number_format_i18n( $tips ) ),
+							/* translators: %s: number of products. */
+							'all'      => sprintf( __( 'All checked (%s)', 'catalog-checkup' ), number_format_i18n( array_sum( $counts ) ) ),
+						);
+						$last  = array_key_last( $links );
+						foreach ( $links as $key => $label ) {
+							$current = $key === $show && ! ( $overview && ! $urgent );
+							printf(
+								'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
+								esc_url( add_query_arg( 'show', $key, $base ) . '#catalogcheckup-products' ),
+								$current ? ' class="current" aria-current="page"' : '',
+								esc_html( $label ),
+								$key === $last ? '' : ' |'
+							);
+						}
+						?>
+					</ul>
+					<br class="clear">
 				<?php endif; ?>
 			<?php endif; ?>
 
 			<?php if ( ! $rows ) : ?>
-				<?php if ( array_sum( $counts ) ) : ?>
-					<p class="catalogcheckup-none"><?php esc_html_e( 'Nothing to show here.', 'catalog-checkup' ); ?></p>
+				<?php if ( $all && ! $overview ) : ?>
+					<p class="catalogcheckup-none"><?php esc_html_e( 'No products here.', 'catalog-checkup' ); ?></p>
 				<?php endif; ?>
 			<?php else : ?>
+				<p class="catalogcheckup-hint"><?php esc_html_e( 'Open a product, fix it and save it. It is checked again as soon as you save.', 'catalog-checkup' ); ?></p>
 				<table class="widefat striped catalogcheckup-table">
 					<thead>
 						<tr>
 							<th scope="col"><?php esc_html_e( 'Product', 'catalog-checkup' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Result', 'catalog-checkup' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'What to fix', 'catalog-checkup' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Last checked', 'catalog-checkup' ); ?></th>
+							<th scope="col"><?php '' !== $issue && $once ? esc_html_e( 'Also found', 'catalog-checkup' ) : esc_html_e( 'What to fix', 'catalog-checkup' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Actions', 'catalog-checkup' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
 					<?php foreach ( $rows as $pid => $r ) : ?>
-						<?php $title = get_the_title( $pid ); ?>
+						<?php
+						$title = get_the_title( $pid );
+						$title = '' !== $title ? $title : '#' . $pid;
+						$edit  = (string) get_edit_post_link( $pid );
+						?>
 						<tr>
-							<td>
-								<a href="<?php echo esc_url( (string) get_edit_post_link( $pid ) ); ?>"><strong><?php echo esc_html( '' !== $title ? $title : '#' . $pid ); ?></strong></a><br>
-								<a class="catalogcheckup-muted" href="<?php echo esc_url( get_permalink( $pid ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View in shop', 'catalog-checkup' ); ?></a>
+							<td class="catalogcheckup-product">
+								<span class="catalogcheckup-thumb" aria-hidden="true"><?php echo get_the_post_thumbnail( $pid, array( 40, 40 ), array( 'alt' => '' ) ); ?></span>
+								<span>
+									<strong><bdi><?php echo esc_html( $title ); ?></bdi></strong>
+									<?php
+									if ( '' === $issue ) {
+										echo self::badge( 'ok' === $r['status'] && $r['issues'] ? 'info' : $r['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+									}
+									?>
+									<br><span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: time, e.g. "5 mins". */ __( 'Checked %s ago', 'catalog-checkup' ), human_time_diff( (int) $r['time'] ) ) ); ?></span>
+								</span>
 							</td>
-							<td><?php echo self::badge( $r['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></td>
-							<td>
-								<?php if ( $r['issues'] ) : ?>
-									<ul class="catalogcheckup-issues">
-										<?php foreach ( $r['issues'] as $i ) : ?>
-											<li class="catalogcheckup-<?php echo esc_attr( $i[1] ); ?>"><?php echo esc_html( CATALOGCHECKUP_Check::message( $i ) ); ?></li>
-										<?php endforeach; ?>
-									</ul>
-								<?php else : ?>
-									<?php esc_html_e( 'Nothing to fix.', 'catalog-checkup' ); ?>
+							<td><?php self::render_issues( $r['issues'], $issue, '' !== $issue && $once ); ?></td>
+							<td class="catalogcheckup-actions">
+								<?php if ( '' !== $edit ) : ?>
+									<a class="button button-primary" href="<?php echo esc_url( $edit ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product name. */ __( 'Edit product: %s', 'catalog-checkup' ), $title ) ); ?>"><?php esc_html_e( 'Edit product', 'catalog-checkup' ); ?></a>
 								<?php endif; ?>
-							</td>
-							<td><?php echo esc_html( sprintf( /* translators: %s: time, e.g. "5 mins". */ __( '%s ago', 'catalog-checkup' ), human_time_diff( (int) $r['time'] ) ) ); ?></td>
-							<td>
-								<button type="button" class="button button-small catalogcheckup-again" data-product="<?php echo esc_attr( $pid ); ?>"
+								<a class="button" href="<?php echo esc_url( get_permalink( $pid ) ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product name. */ __( 'View in shop: %s (opens in a new tab)', 'catalog-checkup' ), $title ) ); ?>"><?php esc_html_e( 'View in shop', 'catalog-checkup' ); ?></a>
+								<button type="button" class="button-link catalogcheckup-again" data-product="<?php echo esc_attr( $pid ); ?>"
 									aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product name. */ __( 'Check again: %s', 'catalog-checkup' ), $title ) ); ?>"><?php esc_html_e( 'Check again', 'catalog-checkup' ); ?></button>
 							</td>
 						</tr>
@@ -307,32 +300,184 @@ class CATALOGCHECKUP_Admin {
 	}
 
 	/**
-	 * Summary label with its level in words, so the level is not shown by colour alone.
+	 * The box at the top: how the shop is doing, and the button to check it.
 	 *
-	 * @param string $code Issue code.
-	 * @return string
+	 * @param mixed $run    Stored times of the last full check.
+	 * @param array $counts Products per status: error, warn, ok.
+	 * @param int   $tips   Products without problems or warnings that have a tip.
 	 */
-	private static function label_with_level( $code ) {
+	private static function render_status( $run, array $counts, $tips ) {
+		$total = array_sum( $counts );
+		if ( ! $total ) {
+			$mood  = 'new';
+			$title = __( 'Find the products that need fixing', 'catalog-checkup' );
+			$text  = __( 'Click the button to check every published product: prices, buy buttons, images, categories, descriptions and stock.', 'catalog-checkup' );
+		} elseif ( $counts['error'] ) {
+			$mood = 'error';
+			/* translators: %s: number of products. */
+			$title = sprintf( _n( '%s product has a problem', '%s products have a problem', $counts['error'], 'catalog-checkup' ), number_format_i18n( $counts['error'] ) );
+			$text  = __( 'Start with the problems: customers cannot buy these products, or see something wrong.', 'catalog-checkup' );
+		} elseif ( $counts['warn'] ) {
+			$mood = 'warn';
+			/* translators: %s: number of products. */
+			$title = sprintf( _n( '%s product has a warning', '%s products have a warning', $counts['warn'], 'catalog-checkup' ), number_format_i18n( $counts['warn'] ) );
+			$text  = __( 'No problems were found. The warnings are worth a look.', 'catalog-checkup' );
+		} elseif ( empty( $run['finished'] ) ) {
+			// Do not say that all is well when part of the shop was never looked at.
+			$mood  = 'warn';
+			$title = __( 'The check is not complete', 'catalog-checkup' );
+			$text  = __( 'No problems so far, but not every product was checked. Check all products to see the whole shop.', 'catalog-checkup' );
+		} elseif ( $tips ) {
+			$mood  = 'ok';
+			$title = __( 'Nothing urgent', 'catalog-checkup' );
+			/* translators: %s: number of products. */
+			$text = sprintf( _n( 'No problems or warnings. %s product has a tip you can look at when you have time.', 'No problems or warnings. %s products have tips you can look at when you have time.', $tips, 'catalog-checkup' ), number_format_i18n( $tips ) );
+		} else {
+			$mood  = 'ok';
+			$title = __( 'Everything looks good', 'catalog-checkup' );
+			$text  = __( 'No problems, warnings or tips.', 'catalog-checkup' );
+		}
+		?>
+		<div class="catalogcheckup-status catalogcheckup-is-<?php echo esc_attr( $mood ); ?>">
+			<div>
+				<h2><?php echo esc_html( $title ); ?></h2>
+				<p><?php echo esc_html( $text ); ?></p>
+				<p class="catalogcheckup-muted">
+					<?php
+					if ( ! empty( $run['finished'] ) ) {
+						/* translators: 1: number of products, 2: date and time. */
+						echo esc_html( sprintf( __( 'Products checked: %1$s. Last full check: %2$s.', 'catalog-checkup' ), number_format_i18n( $total ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $run['finished'] ) ) );
+					} elseif ( ! empty( $run['started'] ) ) {
+						esc_html_e( 'The last full check was stopped before the end.', 'catalog-checkup' );
+					}
+					?>
+					<?php esc_html_e( 'Only your own shop data is read. No website is visited and nothing is changed.', 'catalog-checkup' ); ?>
+				</p>
+			</div>
+			<div class="catalogcheckup-run">
+				<button type="button" class="button button-primary button-hero" id="catalogcheckup-start"><?php $total ? esc_html_e( 'Check all products again', 'catalog-checkup' ) : esc_html_e( 'Check all products', 'catalog-checkup' ); ?></button>
+				<button type="button" class="button button-hero" id="catalogcheckup-stop" hidden><?php esc_html_e( 'Stop', 'catalog-checkup' ); ?></button>
+			</div>
+			<div class="catalogcheckup-running">
+				<progress id="catalogcheckup-meter" max="100" value="0" hidden aria-label="<?php esc_attr_e( 'Progress of the check', 'catalog-checkup' ); ?>"></progress>
+				<p id="catalogcheckup-progress" class="catalogcheckup-progress" role="status" aria-live="polite"></p>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * What was found, grouped by level. Each kind links to its products.
+	 *
+	 * @param array  $by_code Products per issue code.
+	 * @param string $base    Address of this screen.
+	 */
+	private static function render_groups( array $by_code, $base ) {
 		$codes  = CATALOGCHECKUP_Rules::codes();
-		$levels = array(
-			'error' => __( 'problem', 'catalog-checkup' ),
-			'warn'  => __( 'warning', 'catalog-checkup' ),
-			'info'  => __( 'tip', 'catalog-checkup' ),
+		$groups = array(
+			'error' => array( __( 'Problems', 'catalog-checkup' ), __( 'Fix these first. Customers cannot buy the product, or see something wrong.', 'catalog-checkup' ) ),
+			'warn'  => array( __( 'Warnings', 'catalog-checkup' ), __( 'Something is missing or does not add up.', 'catalog-checkup' ) ),
+			'info'  => array( __( 'Tips', 'catalog-checkup' ), __( 'Not urgent. Improve these when you have time.', 'catalog-checkup' ) ),
 		);
-		/* translators: 1: issue type, 2: level (problem, warning or tip). */
-		return sprintf( __( '%1$s (%2$s)', 'catalog-checkup' ), CATALOGCHECKUP_Check::label( $code ), $levels[ $codes[ $code ] ] ?? '' );
+		foreach ( $groups as $level => $group ) {
+			$found = array();
+			foreach ( $by_code as $code => $n ) {
+				if ( $n && $level === $codes[ $code ] ) {
+					$found[ $code ] = $n;
+				}
+			}
+			if ( ! $found ) {
+				continue;
+			}
+			arsort( $found );
+			?>
+			<section class="catalogcheckup-group catalogcheckup-<?php echo esc_attr( $level ); ?>">
+				<h2><?php echo esc_html( $group[0] ); ?></h2>
+				<p><?php echo esc_html( $group[1] ); ?></p>
+				<ul>
+					<?php foreach ( $found as $code => $n ) : ?>
+						<li>
+							<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>">
+								<span class="catalogcheckup-count"><?php echo esc_html( number_format_i18n( $n ) ); ?></span>
+								<span><?php echo esc_html( CATALOGCHECKUP_Check::label( $code ) ); ?></span>
+							</a>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+			<?php
+		}
+	}
+
+	/**
+	 * Does the text of this issue differ per product (a price, a number, a name)?
+	 *
+	 * @param array  $rows Stored results.
+	 * @param string $code Issue code.
+	 * @return bool
+	 */
+	private static function has_details( array $rows, $code ) {
+		foreach ( $rows as $r ) {
+			foreach ( $r['issues'] as $i ) {
+				if ( $code === $i[0] && ! empty( $i[2] ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The issues of one product.
+	 *
+	 * @param array  $issues Issues of the product.
+	 * @param string $issue  The kind that is being shown, or ''.
+	 * @param bool   $once   True when that kind is already explained above the list.
+	 */
+	private static function render_issues( array $issues, $issue, $once ) {
+		$main  = array();
+		$other = array();
+		foreach ( $issues as $i ) {
+			if ( '' === $issue || $i[0] === $issue ) {
+				$main[] = $i;
+			} else {
+				$other[] = $i;
+			}
+		}
+		if ( ! $issues ) {
+			esc_html_e( 'Nothing to fix.', 'catalog-checkup' );
+			return;
+		}
+		if ( $main && ! $once ) {
+			echo '<ul class="catalogcheckup-issues">';
+			foreach ( $main as $i ) {
+				echo '<li class="catalogcheckup-' . esc_attr( $i[1] ) . '">' . esc_html( CATALOGCHECKUP_Check::message( $i ) ) . '</li>';
+			}
+			echo '</ul>';
+		}
+		if ( $other ) {
+			/* translators: %s: number of other things found for this product. */
+			echo '<details><summary>' . esc_html( sprintf( _n( '%s more thing', '%s more things', count( $other ), 'catalog-checkup' ), number_format_i18n( count( $other ) ) ) ) . '</summary><ul class="catalogcheckup-issues">';
+			foreach ( $other as $i ) {
+				echo '<li class="catalogcheckup-' . esc_attr( $i[1] ) . '">' . esc_html( CATALOGCHECKUP_Check::message( $i ) ) . '</li>';
+			}
+			echo '</ul></details>';
+		} elseif ( $once ) {
+			esc_html_e( 'Nothing else.', 'catalog-checkup' );
+		}
 	}
 
 	/**
 	 * Coloured result label.
 	 *
-	 * @param string $status error, warn or ok.
+	 * @param string $status error, warn, info or ok.
 	 * @return string HTML.
 	 */
 	private static function badge( $status ) {
 		$map = array(
 			'error' => array( 'catalogcheckup-bad', __( 'Problem', 'catalog-checkup' ) ),
 			'warn'  => array( 'catalogcheckup-warnb', __( 'Warning', 'catalog-checkup' ) ),
+			'info'  => array( 'catalogcheckup-tip', __( 'Tip', 'catalog-checkup' ) ),
 			'ok'    => array( 'catalogcheckup-good', __( 'OK', 'catalog-checkup' ) ),
 		);
 		$b   = $map[ $status ] ?? $map['ok'];

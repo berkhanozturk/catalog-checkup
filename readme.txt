@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,14 @@ The stored results (one hidden field per product) and the time of the last check
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.3.0 =
+* A clearer report: it starts with how your shop is doing, then groups what was found into problems, warnings and tips.
+* When there is nothing urgent, the report says so and shows the tips, instead of an empty list.
+* Each kind of issue is explained once, with its products below it. Other things found for a product are folded away.
+* An "Edit product" button and a small picture for every product.
+* A progress bar while products are checked.
+* On a phone, each product is a card, so nothing scrolls sideways.
 
 = 1.2.0 =
 * New warning: text left over from an AI chatbot in a description (English and Persian).
