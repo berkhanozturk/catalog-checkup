@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ The report shows how many products have each issue; click one to see just those 
 
 **Persian (fa_IR) translation included**, with right-to-left screens.
 
-Developers can add their own checks with the `ccu_product_facts`, `ccu_product_issues` and `ccu_issue_message` filters.
+Developers can add their own checks with the `catalogcheckup_product_facts`, `catalogcheckup_product_issues` and `catalogcheckup_issue_message` filters.
 
 Catalog Checkup is free and open source (GPLv2 or later).
 
@@ -90,6 +90,10 @@ The stored results (one hidden field per product) and the time of the last check
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.1.0 =
+* Names used by the plugin (settings, filters, page elements) now start with `catalogcheckup` instead of `ccu`, so they cannot clash with another plugin. If you use the filters, rename them: `catalogcheckup_product_facts`, `catalogcheckup_product_issues`, `catalogcheckup_issue_message`.
+* After updating from 1.0.0, click "Check all products" once to fill the report again.
 
 = 1.0.0 =
 * First release.

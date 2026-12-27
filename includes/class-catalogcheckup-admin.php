@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The report screen and its AJAX handlers.
  */
-class CCU_Admin {
+class CATALOGCHECKUP_Admin {
 
 	/** Admin page slug. */
 	const PAGE = 'catalog-checkup';
@@ -24,9 +24,9 @@ class CCU_Admin {
 	public static function init() {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 60 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
-		add_action( 'wp_ajax_ccu_ids', array( __CLASS__, 'ajax_ids' ) );
-		add_action( 'wp_ajax_ccu_batch', array( __CLASS__, 'ajax_batch' ) );
-		add_filter( 'plugin_action_links_' . plugin_basename( CCU_FILE ), array( __CLASS__, 'action_links' ) );
+		add_action( 'wp_ajax_catalogcheckup_ids', array( __CLASS__, 'ajax_ids' ) );
+		add_action( 'wp_ajax_catalogcheckup_batch', array( __CLASS__, 'ajax_batch' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( CATALOGCHECKUP_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
 	/**
@@ -63,14 +63,14 @@ class CCU_Admin {
 		if ( false === strpos( (string) $hook, self::PAGE ) ) {
 			return;
 		}
-		wp_enqueue_style( 'ccu-admin', CCU_URL . 'assets/admin.css', array(), CCU_VERSION );
-		wp_enqueue_script( 'ccu-admin', CCU_URL . 'assets/admin.js', array(), CCU_VERSION, true );
+		wp_enqueue_style( 'catalogcheckup-admin', CATALOGCHECKUP_URL . 'assets/admin.css', array(), CATALOGCHECKUP_VERSION );
+		wp_enqueue_script( 'catalogcheckup-admin', CATALOGCHECKUP_URL . 'assets/admin.js', array(), CATALOGCHECKUP_VERSION, true );
 		wp_localize_script(
-			'ccu-admin',
-			'ccuCheckup',
+			'catalogcheckup-admin',
+			'catalogcheckupData',
 			array(
 				'ajax'     => admin_url( 'admin-ajax.php' ),
-				'nonce'    => wp_create_nonce( 'ccu_checkup' ),
+				'nonce'    => wp_create_nonce( 'catalogcheckup_checkup' ),
 				'batch'    => self::BATCH,
 				'starting' => __( 'Getting the list of products…', 'catalog-checkup' ),
 				/* translators: 1: products checked so far, 2: all products, 3: products with problems or warnings. */
@@ -95,12 +95,12 @@ class CCU_Admin {
 		$issue = isset( $_GET['issue'] ) ? sanitize_key( $_GET['issue'] ) : '';
 		$paged = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
 		// phpcs:enable
-		$codes = CCU_Rules::codes();
+		$codes = CATALOGCHECKUP_Rules::codes();
 		if ( ! isset( $codes[ $issue ] ) ) {
 			$issue = '';
 		}
 		$base = admin_url( 'admin.php?page=' . self::PAGE );
-		$run  = get_option( CCU_Check::RUN_OPTION, array() );
+		$run  = get_option( CATALOGCHECKUP_Check::RUN_OPTION, array() );
 
 		$checked = get_posts(
 			array(
@@ -109,7 +109,7 @@ class CCU_Admin {
 				'fields'         => 'ids',
 				'posts_per_page' => -1,
 				'no_found_rows'  => true,
-				'meta_key'       => CCU_Check::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_key'       => CATALOGCHECKUP_Check::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 			)
 		);
 		$counts  = array(
@@ -126,7 +126,7 @@ class CCU_Admin {
 		);
 		update_postmeta_cache( $checked );
 		foreach ( $checked as $pid ) {
-			$r = get_post_meta( $pid, CCU_Check::META, true );
+			$r = get_post_meta( $pid, CATALOGCHECKUP_Check::META, true );
 			if ( ! is_array( $r ) || ! isset( $r['status'], $rank[ $r['status'] ] ) ) {
 				continue;
 			}
@@ -162,11 +162,11 @@ class CCU_Admin {
 			_prime_post_caches( array_keys( $rows ), false, false );
 		}
 		?>
-		<div class="wrap ccu-wrap">
+		<div class="wrap catalogcheckup-wrap">
 			<h1><?php esc_html_e( 'Catalog Checkup', 'catalog-checkup' ); ?></h1>
-			<p class="ccu-intro"><?php esc_html_e( 'Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed.', 'catalog-checkup' ); ?></p>
+			<p class="catalogcheckup-intro"><?php esc_html_e( 'Finds products that lose sales or look unfinished: no price, a buy button with no link, a sale price that is not lower, no image or category, stock that does not add up and more. Only your own WooCommerce data is read; no website is visited and nothing is changed.', 'catalog-checkup' ); ?></p>
 
-			<div class="ccu-bar">
+			<div class="catalogcheckup-bar">
 				<p>
 					<?php
 					if ( ! empty( $run['finished'] ) ) {
@@ -179,24 +179,24 @@ class CCU_Admin {
 					}
 					?>
 				</p>
-				<button type="button" class="button button-primary" id="ccu-start"><?php esc_html_e( 'Check all products', 'catalog-checkup' ); ?></button>
-				<button type="button" class="button" id="ccu-stop" hidden><?php esc_html_e( 'Stop', 'catalog-checkup' ); ?></button>
+				<button type="button" class="button button-primary" id="catalogcheckup-start"><?php esc_html_e( 'Check all products', 'catalog-checkup' ); ?></button>
+				<button type="button" class="button" id="catalogcheckup-stop" hidden><?php esc_html_e( 'Stop', 'catalog-checkup' ); ?></button>
 			</div>
-			<p id="ccu-progress" class="ccu-progress" role="status" aria-live="polite"></p>
+			<p id="catalogcheckup-progress" class="catalogcheckup-progress" role="status" aria-live="polite"></p>
 
 			<?php if ( array_sum( $counts ) ) : ?>
 				<?php if ( array_sum( $by_code ) ) : ?>
 					<h2><?php esc_html_e( 'What was found', 'catalog-checkup' ); ?></h2>
-					<ul class="ccu-summary">
+					<ul class="catalogcheckup-summary">
 						<?php foreach ( $by_code as $code => $n ) : ?>
 							<?php
 							if ( ! $n ) {
 								continue;
 							}
 							?>
-							<li class="ccu-<?php echo esc_attr( $codes[ $code ] ); ?>">
+							<li class="catalogcheckup-<?php echo esc_attr( $codes[ $code ] ); ?>">
 								<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>"<?php echo $code === $issue ? ' aria-current="page"' : ''; ?>>
-									<span class="ccu-count"><?php echo esc_html( number_format_i18n( $n ) ); ?></span>
+									<span class="catalogcheckup-count"><?php echo esc_html( number_format_i18n( $n ) ); ?></span>
 									<?php echo esc_html( self::label_with_level( $code ) ); ?>
 								</a>
 							</li>
@@ -204,7 +204,7 @@ class CCU_Admin {
 					</ul>
 				<?php endif; ?>
 
-				<ul class="subsubsub ccu-filter">
+				<ul class="subsubsub catalogcheckup-filter">
 					<?php
 					$links = array(
 						/* translators: %s: number of products. */
@@ -231,10 +231,10 @@ class CCU_Admin {
 				</ul>
 				<br class="clear">
 				<?php if ( '' !== $issue ) : ?>
-					<p class="ccu-showing">
+					<p class="catalogcheckup-showing">
 						<?php
 						/* translators: %s: issue type. */
-						echo esc_html( sprintf( __( 'Showing: %s', 'catalog-checkup' ), CCU_Check::label( $issue ) ) );
+						echo esc_html( sprintf( __( 'Showing: %s', 'catalog-checkup' ), CATALOGCHECKUP_Check::label( $issue ) ) );
 						?>
 						— <a href="<?php echo esc_url( $base ); ?>"><?php esc_html_e( 'show everything that needs attention', 'catalog-checkup' ); ?></a>
 					</p>
@@ -243,10 +243,10 @@ class CCU_Admin {
 
 			<?php if ( ! $rows ) : ?>
 				<?php if ( array_sum( $counts ) ) : ?>
-					<p class="ccu-none"><?php esc_html_e( 'Nothing to show here.', 'catalog-checkup' ); ?></p>
+					<p class="catalogcheckup-none"><?php esc_html_e( 'Nothing to show here.', 'catalog-checkup' ); ?></p>
 				<?php endif; ?>
 			<?php else : ?>
-				<table class="widefat striped ccu-table">
+				<table class="widefat striped catalogcheckup-table">
 					<thead>
 						<tr>
 							<th scope="col"><?php esc_html_e( 'Product', 'catalog-checkup' ); ?></th>
@@ -262,14 +262,14 @@ class CCU_Admin {
 						<tr>
 							<td>
 								<a href="<?php echo esc_url( (string) get_edit_post_link( $pid ) ); ?>"><strong><?php echo esc_html( '' !== $title ? $title : '#' . $pid ); ?></strong></a><br>
-								<a class="ccu-muted" href="<?php echo esc_url( get_permalink( $pid ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View in shop', 'catalog-checkup' ); ?></a>
+								<a class="catalogcheckup-muted" href="<?php echo esc_url( get_permalink( $pid ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View in shop', 'catalog-checkup' ); ?></a>
 							</td>
 							<td><?php echo self::badge( $r['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?></td>
 							<td>
 								<?php if ( $r['issues'] ) : ?>
-									<ul class="ccu-issues">
+									<ul class="catalogcheckup-issues">
 										<?php foreach ( $r['issues'] as $i ) : ?>
-											<li class="ccu-<?php echo esc_attr( $i[1] ); ?>"><?php echo esc_html( CCU_Check::message( $i ) ); ?></li>
+											<li class="catalogcheckup-<?php echo esc_attr( $i[1] ); ?>"><?php echo esc_html( CATALOGCHECKUP_Check::message( $i ) ); ?></li>
 										<?php endforeach; ?>
 									</ul>
 								<?php else : ?>
@@ -278,7 +278,7 @@ class CCU_Admin {
 							</td>
 							<td><?php echo esc_html( sprintf( /* translators: %s: time, e.g. "5 mins". */ __( '%s ago', 'catalog-checkup' ), human_time_diff( (int) $r['time'] ) ) ); ?></td>
 							<td>
-								<button type="button" class="button button-small ccu-again" data-product="<?php echo esc_attr( $pid ); ?>"
+								<button type="button" class="button button-small catalogcheckup-again" data-product="<?php echo esc_attr( $pid ); ?>"
 									aria-label="<?php echo esc_attr( sprintf( /* translators: %s: product name. */ __( 'Check again: %s', 'catalog-checkup' ), $title ) ); ?>"><?php esc_html_e( 'Check again', 'catalog-checkup' ); ?></button>
 							</td>
 						</tr>
@@ -313,14 +313,14 @@ class CCU_Admin {
 	 * @return string
 	 */
 	private static function label_with_level( $code ) {
-		$codes  = CCU_Rules::codes();
+		$codes  = CATALOGCHECKUP_Rules::codes();
 		$levels = array(
 			'error' => __( 'problem', 'catalog-checkup' ),
 			'warn'  => __( 'warning', 'catalog-checkup' ),
 			'info'  => __( 'tip', 'catalog-checkup' ),
 		);
 		/* translators: 1: issue type, 2: level (problem, warning or tip). */
-		return sprintf( __( '%1$s (%2$s)', 'catalog-checkup' ), CCU_Check::label( $code ), $levels[ $codes[ $code ] ] ?? '' );
+		return sprintf( __( '%1$s (%2$s)', 'catalog-checkup' ), CATALOGCHECKUP_Check::label( $code ), $levels[ $codes[ $code ] ] ?? '' );
 	}
 
 	/**
@@ -331,12 +331,12 @@ class CCU_Admin {
 	 */
 	private static function badge( $status ) {
 		$map = array(
-			'error' => array( 'ccu-bad', __( 'Problem', 'catalog-checkup' ) ),
-			'warn'  => array( 'ccu-warnb', __( 'Warning', 'catalog-checkup' ) ),
-			'ok'    => array( 'ccu-good', __( 'OK', 'catalog-checkup' ) ),
+			'error' => array( 'catalogcheckup-bad', __( 'Problem', 'catalog-checkup' ) ),
+			'warn'  => array( 'catalogcheckup-warnb', __( 'Warning', 'catalog-checkup' ) ),
+			'ok'    => array( 'catalogcheckup-good', __( 'OK', 'catalog-checkup' ) ),
 		);
 		$b   = $map[ $status ] ?? $map['ok'];
-		return '<span class="ccu-badge ' . esc_attr( $b[0] ) . '">' . esc_html( $b[1] ) . '</span>';
+		return '<span class="catalogcheckup-badge ' . esc_attr( $b[0] ) . '">' . esc_html( $b[1] ) . '</span>';
 	}
 
 	// ------------------------------------------------------------------
@@ -356,24 +356,24 @@ class CCU_Admin {
 	 * Start a full check: the list of products to check.
 	 */
 	public static function ajax_ids() {
-		check_ajax_referer( 'ccu_checkup', 'nonce' );
+		check_ajax_referer( 'catalogcheckup_checkup', 'nonce' );
 		self::guard();
 		update_option(
-			CCU_Check::RUN_OPTION,
+			CATALOGCHECKUP_Check::RUN_OPTION,
 			array(
 				'started'  => time(),
 				'finished' => 0,
 			),
 			false
 		);
-		wp_send_json_success( array( 'ids' => CCU_Check::product_ids() ) );
+		wp_send_json_success( array( 'ids' => CATALOGCHECKUP_Check::product_ids() ) );
 	}
 
 	/**
 	 * Check a batch of products. With last=1 the run is marked finished.
 	 */
 	public static function ajax_batch() {
-		check_ajax_referer( 'ccu_checkup', 'nonce' );
+		check_ajax_referer( 'catalogcheckup_checkup', 'nonce' );
 		self::guard();
 		$ids = isset( $_POST['ids'] ) ? array_slice( array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['ids'] ) ) ) ) ), 0, self::BATCH ) : array();
 		$bad = 0;
@@ -381,16 +381,16 @@ class CCU_Admin {
 			if ( ! current_user_can( 'edit_post', $pid ) ) {
 				continue;
 			}
-			$r = CCU_Check::check( $pid );
+			$r = CATALOGCHECKUP_Check::check( $pid );
 			if ( $r && 'ok' !== $r['status'] ) {
 				++$bad;
 			}
 		}
 		if ( ! empty( $_POST['last'] ) ) {
-			$run             = get_option( CCU_Check::RUN_OPTION, array() );
+			$run             = get_option( CATALOGCHECKUP_Check::RUN_OPTION, array() );
 			$run             = is_array( $run ) ? $run : array();
 			$run['finished'] = time();
-			update_option( CCU_Check::RUN_OPTION, $run, false );
+			update_option( CATALOGCHECKUP_Check::RUN_OPTION, $run, false );
 		}
 		wp_send_json_success( array( 'bad' => $bad ) );
 	}

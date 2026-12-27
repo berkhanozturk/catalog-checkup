@@ -32,12 +32,12 @@ If you fix a bug, add a test that fails without your fix. If you add a feature, 
 ## Code style
 
 - Follow the [WordPress PHP coding standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/).
-- Prefix everything: `CCU_` for classes, `ccu_` for functions, options, hooks and meta keys.
+- Prefix everything: `CATALOGCHECKUP_` for classes, `catalogcheckup_` for functions, options, hooks and meta keys.
 - Escape output, sanitize input, check capabilities and nonces on every admin action.
 - Use `$wpdb->prepare()` for every query.
 - New user-facing text goes through `__()` / `esc_html__()` with the `catalog-checkup` text domain. Then run `python tools/build_translations.py`, add the Persian text in `languages/catalog-checkup-fa_IR.po` (or leave it empty and say so in the pull request), and run the script again.
 - The plugin only reads the shop's own data: no requests to any website, and no changes to products.
-- New checks go in `includes/class-ccu-rules.php` with a test in `tests/test-rules.php`. A wrong warning is worse than a missing one.
+- New checks go in `includes/class-catalogcheckup-rules.php` with a test in `tests/test-rules.php`. A wrong warning is worse than a missing one.
 
 ## Pull requests
 

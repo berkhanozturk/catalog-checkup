@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Product checks.
  */
-class CCU_Rules {
+class CATALOGCHECKUP_Rules {
 
 	/** Problem levels, worst first. */
 	const LEVELS = array( 'error', 'warn', 'info' );
