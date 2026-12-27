@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Catalog Checkup 1.1.0\n"
+"Project-Id-Version: Catalog Checkup 1.2.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -216,11 +216,22 @@ msgstr "وضعیت «ناموجود» است با اینکه %d عدد موجو�
 msgid "This product could not be checked: %s"
 msgstr "این محصول بررسی نشد: %s"
 
-msgid "No price. The buy button works, but customers do not see what it costs before they click."
-msgstr "بدون قیمت. دکمه خرید کار می‌کند، اما مشتری پیش از کلیک نمی‌داند قیمت چقدر است."
+#, php-format
+msgid "The description seems to contain text an AI chatbot wrote to you, not to customers: \"%s\". Read it and delete what does not belong."
+msgstr "به نظر می‌رسد در توضیحات، متنی مانده که چت‌بات هوش مصنوعی برای شما نوشته است، نه برای مشتری: «%s». آن را بخوانید و بخش اضافه را پاک کنید."
+
+msgid "The buy button goes to a search page, not to this product. Customers have to find it themselves."
+msgstr "دکمه خرید به صفحه جست‌وجو می‌رود، نه به خود این محصول. مشتری باید خودش محصول را پیدا کند."
+
+msgid "No price. WooCommerce still shows the buy button, but customers do not see what it costs before they click."
+msgstr "بدون قیمت. ووکامرس دکمه خرید را نشان می‌دهد، اما مشتری پیش از کلیک نمی‌داند قیمت چقدر است."
 
 msgid "No SKU. SKUs help with imports, stock lists and price-comparison sites."
 msgstr "شناسه انبار (SKU) ندارد. SKU در درون‌ریزی، فهرست موجودی و سایت‌های مقایسه قیمت کمک می‌کند."
+
+#, php-format
+msgid "Another %1$d published product(s) have exactly the same name. SKU: this one %2$s, the others %3$s. If they are different versions, put the difference (size, colour, storage) in the name."
+msgstr "%1$d محصول منتشرشده دیگر دقیقاً همین نام را دارند. شناسه (SKU): این محصول %2$s، بقیه %3$s. اگر نسخه‌های متفاوتی هستند، تفاوت آن‌ها (اندازه، رنگ، حافظه) را در نام بنویسید."
 
 #, php-format
 msgid "Another %d published product(s) have exactly the same name. Customers may not tell them apart."
@@ -265,6 +276,9 @@ msgstr "بدون دسته‌بندی"
 msgid "No description"
 msgstr "بدون توضیحات"
 
+msgid "Leftover chatbot text"
+msgstr "متن جامانده از چت‌بات"
+
 msgid "Stock quantity missing"
 msgstr "تعداد موجودی وارد نشده"
 
@@ -279,6 +293,9 @@ msgstr "«ناموجود» با موجودی"
 
 msgid "Could not be checked"
 msgstr "بررسی نشد"
+
+msgid "Buy button goes to a search page"
+msgstr "دکمه خرید به صفحه جست‌وجو می‌رود"
 
 msgid "External product with no price"
 msgstr "محصول خارجی بدون قیمت"

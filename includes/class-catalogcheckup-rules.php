@@ -40,11 +40,13 @@ class CATALOGCHECKUP_Rules {
 			'image_missing'      => 'warn',
 			'no_category'        => 'warn',
 			'no_description'     => 'warn',
+			'chatbot_text'       => 'warn',
 			'stock_qty_missing'  => 'warn',
 			'negative_stock'     => 'warn',
 			'stock_says_in'      => 'warn',
 			'stock_says_out'     => 'warn',
 			'check_failed'       => 'warn',
+			'external_search_url'=> 'info',
 			'external_no_price'  => 'info',
 			'thin_description'   => 'info',
 			'no_alt'             => 'info',
@@ -85,6 +87,8 @@ class CATALOGCHECKUP_Rules {
 				'backorders'      => 'no',
 				'no_stock_at'     => 0,
 				'same_name'       => 0,
+				'same_name_others'=> array(),
+				'chatbot_text'    => '',
 			),
 			$f
 		);
@@ -135,6 +139,8 @@ class CATALOGCHECKUP_Rules {
 				$add( 'external_no_url' );
 			} elseif ( ! self::url_ok( $url ) ) {
 				$add( 'external_bad_url', array( $url ) );
+			} elseif ( self::is_search_url( $url ) ) {
+				$add( 'external_search_url' );
 			}
 		}
 
@@ -158,6 +164,9 @@ class CATALOGCHECKUP_Rules {
 			$add( 'no_description' );
 		} elseif ( (int) $f['words'] < self::THIN_WORDS ) {
 			$add( 'thin_description', array( (int) $f['words'] ) );
+		}
+		if ( '' !== (string) $f['chatbot_text'] ) {
+			$add( 'chatbot_text', array( (string) $f['chatbot_text'] ) );
 		}
 
 		// Stock (not for variable/grouped/external: their stock lives elsewhere or does not apply).
@@ -183,7 +192,7 @@ class CATALOGCHECKUP_Rules {
 			$add( 'no_sku' );
 		}
 		if ( (int) $f['same_name'] > 0 ) {
-			$add( 'same_name', array( (int) $f['same_name'] ) );
+			$add( 'same_name', array( (int) $f['same_name'], (string) $f['sku'], array_values( (array) $f['same_name_others'] ) ) );
 		}
 
 		return $out;
@@ -226,6 +235,69 @@ class CATALOGCHECKUP_Rules {
 		// A host needs a dot ("example.com") or must be localhost; "http://#" or "http://test" is a placeholder.
 		$host = strtolower( $parts['host'] );
 		return false !== strpos( $host, '.' ) || 'localhost' === $host;
+	}
+
+	/**
+	 * Does this link go to a search page instead of one product?
+	 *
+	 * @param string $url URL that passed url_ok().
+	 * @return bool
+	 */
+	public static function is_search_url( $url ) {
+		$parts = function_exists( 'wp_parse_url' ) ? wp_parse_url( $url ) : parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- fallback outside WordPress (unit tests).
+		if ( ! is_array( $parts ) || empty( $parts['query'] ) ) {
+			return false;
+		}
+		parse_str( (string) $parts['query'], $query );
+		$words = array();
+		foreach ( array( 's', 'q', 'k', 'query', 'search', 'search_key', 'search_query', 'keyword', 'keywords', '_nkw' ) as $key ) {
+			if ( isset( $query[ $key ] ) && is_string( $query[ $key ] ) && '' !== trim( $query[ $key ] ) ) {
+				$words[] = $key;
+			}
+		}
+		if ( ! $words ) {
+			return false;
+		}
+		// Product pages can carry the words of an earlier search too, so the address itself must be a search page.
+		$segments = array_filter( explode( '/', strtolower( isset( $parts['path'] ) ? (string) $parts['path'] : '' ) ), 'strlen' );
+		if ( array_intersect( $segments, array( 'search', 'sch', 's' ) ) ) {
+			return true;
+		}
+		return ! $segments && (bool) array_diff( $words, array( 'k' ) );
+	}
+
+	/**
+	 * A sentence that an AI chatbot wrote to the shop owner, not to customers, for example
+	 * "Sure! Here is a product description:". Only clear cases, because a wrong warning is worse
+	 * than a missing one.
+	 *
+	 * @param string $text Plain text of one description.
+	 * @return string The start of the sentence, or '' when nothing was found.
+	 */
+	public static function chatbot_text( $text ) {
+		$text = trim( (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', (string) $text ) );
+		if ( '' === $text ) {
+			return ''; // Also when the text is not valid UTF-8.
+		}
+		$patterns = array(
+			// Introductions, only at the very start and ending with a colon.
+			'/^(?:sure|certainly|of course|absolutely)\s*[,!.]\s*(?:here|below)\b[^.:]{0,120}:/iu',
+			'/^here(?:\s+is|[\'’]s|\s+are)\s+(?:a|an|the|your)\b[^.:]{0,60}\b(?:description|version|text|copy)\b[^.:]{0,60}:/iu',
+			'/^(?:حتماً|حتما|البته)\s*[؛،,!.]\s*(?:این|در ادامه|متن|یک)[^.:]{0,40}(?:متن|نسخه|توضیحات)[^.:]{0,100}:/u',
+			// Offers and remarks anywhere in the text.
+			'/\bas an ai (?:language )?model\b,? i\b/iu',
+			'/\bwould you like me to (?:write|make|create|change|adjust|add|rewrite|shorten|translate)\b/iu',
+			'/\blet me know if you(?:[\'’]d| would) like me to\b/iu',
+			'/می[\x{200C} ]?توانم[^.:؟]{0,60}(?:متن|نسخه|توضیحات)[^.:؟]{0,60}(?:بنویسم|آماده کنم|تهیه کنم)/u',
+			// Marks that ChatGPT leaves in copied text and links.
+			'/\boaicite\b|contentReference\[|citeturn\d+|\bturn\d+search\d+\b|utm_source=chatgpt\.com/iu',
+		);
+		foreach ( $patterns as $pattern ) {
+			if ( preg_match( $pattern, $text, $m ) ) {
+				return preg_match( '/^.{0,40}/u', $m[0], $short ) && $short[0] !== $m[0] ? $short[0] . '…' : $m[0];
+			}
+		}
+		return '';
 	}
 
 	/**

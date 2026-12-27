@@ -140,6 +140,76 @@ t( 'stock not managed', array() === codes_for( array( 'manage_stock' => false, '
 t( 'no sku', array( 'no_sku' ) === codes_for( array( 'sku' => '' ) ) );
 t( 'same name', array( 'same_name' ) === codes_for( array( 'same_name' => 2 ) ) );
 
+// Text left over from an AI chatbot.
+$chat = array(
+	'fa intro'       => 'حتماً؛ این متن برای صفحه محصول فروشگاهی مناسب است:',
+	'fa intro long'  => "البته! در ادامه یک متن سئو شده برای محصول شما آمده است:\nگوشی خوب",
+	'fa offer'       => 'گوشی خوبی است. اگر بخواهید، می‌توانم نسخه کوتاه‌تری از این متن بنویسم.',
+	'en intro'       => "Sure! Here's a product description for your shop: A fine lamp.",
+	'en certainly'   => 'Certainly, below is an SEO-friendly version: A fine lamp.',
+	'en here is'     => 'Here is a rewritten product description: A fine lamp.',
+	'en model'       => 'A fine lamp. As an AI language model, I cannot check the size.',
+	'en offer'       => 'A fine lamp. Would you like me to write a shorter version?',
+	'en let me know' => "A fine lamp. Let me know if you'd like me to change the tone.",
+	'citation'       => 'A fine lamp :contentReference[oaicite:0]{index=0}',
+	'citation 2'     => 'A fine lamp citeturn0search3',
+	'link'           => 'More at https://example.com/?utm_source=chatgpt.com',
+);
+foreach ( $chat as $name => $text ) {
+	t( "chatbot text: $name", '' !== CATALOGCHECKUP_Rules::chatbot_text( $text ) );
+}
+$fine = array(
+	'fa advice'     => 'حتماً قبل از خرید، توضیحات را بخوانید: این گوشی شارژر ندارد.',
+	'fa of course'  => 'البته، این گوشی در سه رنگ عرضه می‌شود: مشکی، سفید و آبی.',
+	'fa spec'       => 'در ادامه مشخصات گوشی را می‌بینید: حافظه ۲۵۶ گیگابایت.',
+	'fa can'        => 'با این قلم می‌توانید متن بنویسید و نقاشی بکشید.',
+	'en sure'       => 'Sure-grip handle: never slips.',
+	'en of course'  => 'Of course, it fits every phone. Colours: red, blue.',
+	'en ai product' => 'A smart speaker with ChatGPT and an AI model built in.',
+	'en here'       => 'Here is the lamp your desk needs. Colour: red.',
+	'en contact'    => 'Let me know if you need a custom size.',
+	'en would you'  => 'Would you like a warm light? This lamp has it.',
+	'empty'         => '',
+);
+foreach ( $fine as $name => $text ) {
+	t( "ordinary text: $name", '' === CATALOGCHECKUP_Rules::chatbot_text( $text ) );
+}
+t( 'chatbot text is a warning', array( 'chatbot_text' ) === codes_for( array( 'chatbot_text' => 'Sure! Here is' ) ) );
+t( 'chatbot snippet is short', 90 > strlen( CATALOGCHECKUP_Rules::chatbot_text( 'Here is a product description: ' . str_repeat( 'word ', 100 ) ) ) );
+t( 'chatbot snippet is valid UTF-8', 1 === preg_match( '//u', CATALOGCHECKUP_Rules::chatbot_text( $chat['fa intro'] . str_repeat( 'متن ', 60 ) ) ) );
+t( 'broken UTF-8 does not fail', '' === CATALOGCHECKUP_Rules::chatbot_text( "abc \xC3\x28 def" ) );
+
+// Buy button that goes to a search page.
+$search = array(
+	'https://ariyauranus.example/products/search?search_key=Xiaomi%20Scooter',
+	'https://www.digikala.com/search/?q=poco',
+	'https://shop.example/?s=poco&post_type=product',
+	'https://www.amazon.com/s?k=lamp',
+	'https://www.google.com/search?q=lamp',
+	'https://www.ebay.com/sch/i.html?_nkw=lamp',
+	'/?s=lamp',
+);
+foreach ( $search as $url ) {
+	t( "search link: $url", array( 'external_search_url' ) === codes_for( array( 'type' => 'external', 'product_url' => $url ) ) );
+}
+$product = array(
+	'https://www.amazon.com/dp/B0TEST?keywords=lamp&qid=1',
+	'https://www.digikala.com/product/dkp-123/?q=1',
+	'https://shop.example/product/search-light/',
+	'https://ad.example/click?url=https%3A%2F%2Fshop.example%2Fsearch%3Fq%3Dx',
+	'https://shop.example/?product=12',
+	'https://shop.example/?s=',
+	'https://shop.example/',
+	'/go/item',
+);
+foreach ( $product as $url ) {
+	t( "not a search link: $url", array() === codes_for( array( 'type' => 'external', 'product_url' => $url ) ) );
+}
+
+// Same name: the SKUs are passed on.
+$twin = CATALOGCHECKUP_Rules::analyze( array( 'price' => '1', 'sku' => 'A1', 'same_name' => 2, 'same_name_others' => array( 'B2', '#14' ) ) );
+t( 'same name lists the others', array( 2, 'A1', array( 'B2', '#14' ) ) === end( $twin )[2] );
+
 // Levels and status.
 foreach ( CATALOGCHECKUP_Rules::codes() as $code => $level ) {
 	t( "level $code", in_array( $level, CATALOGCHECKUP_Rules::LEVELS, true ) );

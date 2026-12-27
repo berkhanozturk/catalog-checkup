@@ -20,11 +20,12 @@ It reads **only your own WooCommerce data**. It visits no website, sends nothing
 - A sale that ended, but the product is still sold at the sale price
 - No image, or an image that was deleted from the Media Library
 - No category, no description, or an empty grouped product
+- Text an AI chatbot wrote to you instead of to customers, such as "Sure! Here is a product description:" (English and Persian)
 - Stock: no quantity, negative, "In stock" with nothing left, or "Out of stock" with items left
 
 **Tips**
 
-- A very short description, an image without alternative text, no SKU, the same name as another product, or an external product with no price
+- A very short description, an image without alternative text, no SKU, the same name as another product, a buy button that goes to a search page, or an external product with no price
 
 After the first check, a product is checked again each time you save it. Nothing runs for your visitors.
 

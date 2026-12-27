@@ -137,8 +137,21 @@ class CATALOGCHECKUP_Check {
 			'stock_qty'    => $product->get_stock_quantity( 'edit' ),
 			'stock_status' => (string) $product->get_stock_status( 'edit' ),
 			'backorders'   => (string) $product->get_backorders( 'edit' ),
-			'same_name'    => self::same_name_count( $product ),
 		);
+
+		$others                = self::same_name_others( $product );
+		$f['same_name']        = count( $others );
+		$f['same_name_others'] = $others;
+
+		// The HTML is looked at too: a link copied from a chatbot shows only there.
+		$f['chatbot_text'] = '';
+		foreach ( array( $product->get_short_description( 'edit' ), $product->get_description( 'edit' ) ) as $html ) {
+			foreach ( array( CATALOGCHECKUP_Rules::plain( $html ), $html ) as $text ) {
+				if ( '' === $f['chatbot_text'] ) {
+					$f['chatbot_text'] = CATALOGCHECKUP_Rules::chatbot_text( $text );
+				}
+			}
+		}
 
 		if ( $f['image_id'] > 0 ) {
 			$f['image_ok']  = wp_attachment_is_image( $f['image_id'] );
@@ -176,15 +189,15 @@ class CATALOGCHECKUP_Check {
 	}
 
 	/**
-	 * How many other published products have exactly the same name.
+	 * Other published products with exactly the same name (up to 5): the SKU of each, or "#ID" without one.
 	 *
 	 * @param WC_Product $product Product.
-	 * @return int
+	 * @return string[]
 	 */
-	private static function same_name_count( $product ) {
+	private static function same_name_others( $product ) {
 		$name = (string) $product->get_name( 'edit' );
 		if ( '' === trim( $name ) ) {
-			return 0;
+			return array();
 		}
 		$ids = get_posts(
 			array(
@@ -196,7 +209,12 @@ class CATALOGCHECKUP_Check {
 				'no_found_rows'  => true,
 			)
 		);
-		return count( array_diff( array_map( 'intval', $ids ), array( (int) $product->get_id() ) ) );
+		$out = array();
+		foreach ( array_slice( array_diff( array_map( 'intval', $ids ), array( (int) $product->get_id() ) ), 0, 5 ) as $id ) {
+			$sku   = trim( (string) get_post_meta( $id, '_sku', true ) );
+			$out[] = '' !== $sku ? $sku : '#' . $id;
+		}
+		return $out;
 	}
 
 	/**
@@ -295,11 +313,26 @@ class CATALOGCHECKUP_Check {
 			case 'check_failed':
 				/* translators: %s: error message. */
 				return sprintf( __( 'This product could not be checked: %s', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
+			case 'chatbot_text':
+				/* translators: %s: the start of the sentence that was found. */
+				return sprintf( __( 'The description seems to contain text an AI chatbot wrote to you, not to customers: "%s". Read it and delete what does not belong.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
+			case 'external_search_url':
+				return __( 'The buy button goes to a search page, not to this product. Customers have to find it themselves.', 'catalog-checkup' );
 			case 'external_no_price':
-				return __( 'No price. The buy button works, but customers do not see what it costs before they click.', 'catalog-checkup' );
+				return __( 'No price. WooCommerce still shows the buy button, but customers do not see what it costs before they click.', 'catalog-checkup' );
 			case 'no_sku':
 				return __( 'No SKU. SKUs help with imports, stock lists and price-comparison sites.', 'catalog-checkup' );
 			case 'same_name':
+				if ( ! empty( $a[2] ) ) {
+					return sprintf(
+						/* translators: 1: number of other products, 2: SKU of this product, 3: SKUs of the others. */
+						__( 'Another %1$d published product(s) have exactly the same name. SKU: this one %2$s, the others %3$s. If they are different versions, put the difference (size, colour, storage) in the name.', 'catalog-checkup' ),
+						(int) ( $a[0] ?? 0 ),
+						'' !== (string) ( $a[1] ?? '' ) ? (string) $a[1] : '—',
+						implode( ', ', array_map( 'strval', (array) $a[2] ) )
+					);
+				}
+				// A result stored by version 1.1.0 or older has only the number.
 				/* translators: %d: number of other products. */
 				return sprintf( __( 'Another %d published product(s) have exactly the same name. Customers may not tell them apart.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
 		}
@@ -333,11 +366,13 @@ class CATALOGCHECKUP_Check {
 			'image_missing'       => __( 'Image deleted', 'catalog-checkup' ),
 			'no_category'         => __( 'No category', 'catalog-checkup' ),
 			'no_description'      => __( 'No description', 'catalog-checkup' ),
+			'chatbot_text'        => __( 'Leftover chatbot text', 'catalog-checkup' ),
 			'stock_qty_missing'   => __( 'Stock quantity missing', 'catalog-checkup' ),
 			'negative_stock'      => __( 'Negative stock', 'catalog-checkup' ),
 			'stock_says_in'       => __( '"In stock" with no stock', 'catalog-checkup' ),
 			'stock_says_out'      => __( '"Out of stock" with stock', 'catalog-checkup' ),
 			'check_failed'        => __( 'Could not be checked', 'catalog-checkup' ),
+			'external_search_url' => __( 'Buy button goes to a search page', 'catalog-checkup' ),
 			'external_no_price'   => __( 'External product with no price', 'catalog-checkup' ),
 			'thin_description'    => __( 'Very short description', 'catalog-checkup' ),
 			'no_alt'              => __( 'Image without alternative text', 'catalog-checkup' ),
