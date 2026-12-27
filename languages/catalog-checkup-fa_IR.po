@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Catalog Checkup 1.3.0\n"
+"Project-Id-Version: Catalog Checkup 1.4.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -42,8 +42,20 @@ msgstr "هیچ محصول منتشرشده‌ای برای بررسی وجود �
 msgid "The check could not continue. Please refresh the page and try again."
 msgstr "بررسی نتوانست ادامه پیدا کند. لطفاً صفحه را تازه کنید و دوباره امتحان کنید."
 
+msgid "You are not allowed to do this."
+msgstr "شما اجازه انجام این کار را ندارید."
+
 msgid "Back to the overview"
 msgstr "بازگشت به نمای کلی"
+
+msgid "Show this tip again"
+msgstr "نمایش دوباره این پیشنهاد"
+
+msgid "Hide this tip"
+msgstr "پنهان کردن این پیشنهاد"
+
+msgid "Is this on purpose in your shop? Hide it. You can show it again at any time."
+msgstr "در فروشگاه شما عمدی است؟ پنهانش کنید. هر وقت بخواهید می‌توانید دوباره نمایشش دهید."
 
 msgid "Products"
 msgstr "محصولات"
@@ -111,6 +123,12 @@ msgstr "بررسی دوباره: %s"
 msgid "Check again"
 msgstr "بررسی دوباره"
 
+msgid "Hidden tips"
+msgstr "پیشنهادهای پنهان"
+
+msgid "Show again"
+msgstr "نمایش دوباره"
+
 msgid "Find the products that need fixing"
 msgstr "محصولاتی را که باید درست شوند پیدا کنید"
 
@@ -134,6 +152,9 @@ msgstr "مورد فوری وجود ندارد"
 
 msgid "Everything looks good"
 msgstr "همه چیز مرتب است"
+
+msgid "No problems or warnings. Some tips are hidden."
+msgstr "بدون مشکل یا هشدار. بعضی پیشنهادها پنهان هستند."
 
 msgid "No problems, warnings or tips."
 msgstr "بدون مشکل، هشدار یا پیشنهاد."
@@ -175,8 +196,8 @@ msgstr "چیزی کم است یا با هم جور نیست."
 msgid "Tips"
 msgstr "پیشنهادها"
 
-msgid "Not urgent. Improve these when you have time."
-msgstr "فوری نیست. هر وقت فرصت داشتید بهترشان کنید."
+msgid "Not urgent. Improve these when you have time. If one does not matter for your shop, open it to hide it."
+msgstr "فوری نیست. هر وقت فرصت داشتید بهترشان کنید. اگر موردی برای فروشگاه شما مهم نیست، بازش کنید و پنهانش کنید."
 
 msgid "Nothing to fix."
 msgstr "چیزی برای درست کردن نیست."
@@ -195,9 +216,6 @@ msgstr "پیشنهاد"
 
 msgid "OK"
 msgstr "سالم"
-
-msgid "You are not allowed to do this."
-msgstr "شما اجازه انجام این کار را ندارید."
 
 msgid "No price. WooCommerce hides the \"Add to cart\" button, so nobody can buy it."
 msgstr "قیمت ندارد. ووکامرس دکمه «افزودن به سبد خرید» را پنهان می‌کند و کسی نمی‌تواند آن را بخرد."
@@ -363,6 +381,11 @@ msgstr "بدون SKU"
 
 msgid "Same name as another product"
 msgstr "هم‌نام با محصول دیگر"
+
+#, php-format
+msgid "%s product"
+msgid_plural "%s products"
+msgstr[0] "%s محصول"
 
 #, php-format
 msgid "%s product has a problem"

@@ -27,6 +27,8 @@ It reads **only your own WooCommerce data**. It visits no website, sends nothing
 
 - A very short description, an image without alternative text, no SKU, the same name as another product, a buy button that goes to a search page, or an external product with no price
 
+A tip that does not matter for your shop can be hidden, and shown again later. Problems and warnings always stay visible.
+
 After the first check, a product is checked again each time you save it. Nothing runs for your visitors.
 
 ## Install

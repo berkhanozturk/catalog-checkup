@@ -385,6 +385,42 @@ $h = catalogcheckup_report( $tips, array( 'show' => 'nonsense', 'issue' => '<scr
 catalogcheckup_ok( false !== strpos( $h, 'Nothing urgent' ) && false === strpos( $h, '<script' ), 'report: unknown filters show the overview' );
 $h = catalogcheckup_report( $tips, array( 'issue' => 'no_price' ) );
 catalogcheckup_ok( false !== strpos( $h, 'No products here' ), 'report: a kind that is fixed says so' );
+
+// 13. Tips that do not matter for this shop can be hidden.
+$had = get_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION, null );
+delete_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION );
+$h = catalogcheckup_report( $tips, array( 'issue' => 'external_no_price' ) );
+catalogcheckup_ok( false !== strpos( $h, 'Hide this tip' ) && false !== strpos( $h, 'name="_wpnonce"' ), 'hide: a tip has the button' );
+$h = catalogcheckup_report( array( $bare ), array( 'issue' => 'no_price' ) ) . catalogcheckup_report( array( $bare ), array( 'issue' => 'no_image' ) );
+catalogcheckup_ok( false === strpos( $h, 'Hide this tip' ), 'hide: a problem or warning has no button' );
+catalogcheckup_ok( ! CATALOGCHECKUP_Admin::set_hidden( 'no_price', true ) && ! CATALOGCHECKUP_Admin::set_hidden( 'no_image', true ) && ! CATALOGCHECKUP_Admin::set_hidden( 'nonsense', true ) && array() === CATALOGCHECKUP_Admin::hidden(), 'hide: only tips can be hidden' );
+update_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION, array( 'no_price', 'nonsense', array( 'x' ) ), false );
+catalogcheckup_ok( array() === CATALOGCHECKUP_Admin::hidden(), 'hide: a broken setting never hides a problem' );
+
+$before = get_post_meta( $tips[0], CATALOGCHECKUP_Check::META, true );
+catalogcheckup_ok( CATALOGCHECKUP_Admin::set_hidden( 'external_no_price', true ), 'hide: a tip can be hidden' );
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( strpos( $h, 'issue=external_no_price' ) > strpos( $h, 'id="catalogcheckup-hidden"' ) && false !== strpos( $h, 'Show again' ), 'hide: a hidden tip is only in the list at the bottom' );
+catalogcheckup_ok( false !== strpos( $h, 'issue=external_search_url' ), 'hide: other tips stay' );
+$h = catalogcheckup_report( $tips, array( 'show' => 'all' ) );
+catalogcheckup_ok( false === strpos( $h, $text ), 'hide: products no longer show it' );
+$h = catalogcheckup_report( $tips, array( 'issue' => 'external_no_price' ) );
+catalogcheckup_ok( 2 === substr_count( $h, 'data-product=' ) && false !== strpos( $h, 'Show this tip again' ), 'hide: its own page still works' );
+$h = catalogcheckup_report( array( $bare ) );
+catalogcheckup_ok( false !== strpos( $h, 'issue=no_price"' ), 'hide: problems are still shown' );
+foreach ( array_keys( CATALOGCHECKUP_Rules::codes(), 'info', true ) as $code ) {
+	CATALOGCHECKUP_Admin::set_hidden( $code, true );
+}
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( false !== strpos( $h, 'Everything looks good' ) && false !== strpos( $h, 'Some tips are hidden' ), 'hide: when all tips are hidden the report says so' );
+foreach ( CATALOGCHECKUP_Admin::hidden() as $code ) {
+	CATALOGCHECKUP_Admin::set_hidden( $code, false );
+}
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( array() === CATALOGCHECKUP_Admin::hidden() && false === strpos( $h, 'id="catalogcheckup-hidden"' ) && false !== strpos( $h, 'issue=external_no_price' ), 'hide: a tip can be shown again' );
+catalogcheckup_ok( get_post_meta( $tips[0], CATALOGCHECKUP_Check::META, true ) === $before, 'hide: stored results are not touched' );
+null === $had ? delete_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION ) : update_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION, $had, false );
+
 wp_set_current_user( 0 );
 catalogcheckup_ok( '' === catalogcheckup_report( $tips ), 'report: nothing without permission' );
 

@@ -34,6 +34,12 @@
 .catalogcheckup-about { margin: 0 0 16px; padding: 16px 20px; border: 1px solid #c3c4c7; border-radius: 6px; background: #fff; }
 .catalogcheckup-about p { max-width: 60em; margin: 8px 0 0; font-size: 14px; }
 
+.catalogcheckup-about form { margin-top: 12px; }
+.catalogcheckup-hidden { margin: 28px 0 0; padding-top: 16px; border-top: 1px solid #c3c4c7; scroll-margin-top: 48px; }
+.catalogcheckup-hidden h2 { margin: 0 0 8px; font-size: 15px; }
+.catalogcheckup-hidden ul { margin: 0; }
+.catalogcheckup-hidden li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; }
+
 /* Products. */
 .catalogcheckup-filter { float: none; margin: 4px 0 8px; }
 .catalogcheckup-hint { margin: 0 0 8px; color: #50575e; }
