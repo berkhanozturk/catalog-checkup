@@ -31,6 +31,8 @@ A tip that does not matter for your shop can be hidden, and shown again later. P
 
 After the first check, a product is checked again each time you save it. Nothing runs for your visitors.
 
+Prefer to look by hand first? Read [5 WooCommerce product mistakes that quietly cost you sales](docs/5-woocommerce-product-mistakes.md).
+
 ## Install
 
 1. Download the latest `catalog-checkup-x.y.z.zip` from [Releases](https://github.com/kiajahan/catalog-checkup/releases).
