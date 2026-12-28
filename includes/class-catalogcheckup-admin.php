@@ -76,6 +76,7 @@ class CATALOGCHECKUP_Admin {
 				'ajax'     => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( 'catalogcheckup_checkup' ),
 				'batch'    => self::BATCH,
+				'digits'   => CATALOGCHECKUP_Check::digits( '0123456789' ),
 				'starting' => __( 'Getting the list of products…', 'catalog-checkup' ),
 				/* translators: 1: products checked so far, 2: all products, 3: products with problems or warnings. */
 				'progress' => __( 'Checked %1$d of %2$d products. Needs attention: %3$d. Please keep this page open.', 'catalog-checkup' ),
@@ -291,40 +292,36 @@ class CATALOGCHECKUP_Admin {
 					</div>
 				<?php else : ?>
 					<h2 id="catalogcheckup-products"><?php esc_html_e( 'Products', 'catalog-checkup' ); ?></h2>
-					<ul class="subsubsub catalogcheckup-filter">
+					<ul class="catalogcheckup-filter">
 						<?php
 						$links = array(
 							/* translators: %s: number of products. */
-							'problems' => sprintf( __( 'Needs attention (%s)', 'catalog-checkup' ), number_format_i18n( $urgent ) ),
+							'problems' => sprintf( __( 'Needs attention (%s)', 'catalog-checkup' ), self::number( $urgent ) ),
 							/* translators: %s: number of products. */
-							'error'    => sprintf( __( 'Problems (%s)', 'catalog-checkup' ), number_format_i18n( $counts['error'] ) ),
+							'error'    => sprintf( __( 'Problems (%s)', 'catalog-checkup' ), self::number( $counts['error'] ) ),
 							/* translators: %s: number of products. */
-							'warn'     => sprintf( __( 'Warnings (%s)', 'catalog-checkup' ), number_format_i18n( $counts['warn'] ) ),
+							'warn'     => sprintf( __( 'Warnings (%s)', 'catalog-checkup' ), self::number( $counts['warn'] ) ),
 							/* translators: %s: number of products. */
-							'tips'     => sprintf( __( 'Only tips (%s)', 'catalog-checkup' ), number_format_i18n( $tips ) ),
+							'tips'     => sprintf( __( 'Only tips (%s)', 'catalog-checkup' ), self::number( $tips ) ),
 							/* translators: %s: number of products. */
-							'all'      => sprintf( __( 'All checked (%s)', 'catalog-checkup' ), number_format_i18n( array_sum( $counts ) ) ),
+							'all'      => sprintf( __( 'All checked (%s)', 'catalog-checkup' ), self::number( array_sum( $counts ) ) ),
 						);
-						$last  = array_key_last( $links );
 						foreach ( $links as $key => $label ) {
-							$current = $key === $show && ! ( $overview && ! $urgent );
 							printf(
-								'<li><a href="%1$s"%2$s>%3$s</a>%4$s</li>',
+								'<li><a href="%1$s"%2$s>%3$s</a></li>',
 								esc_url( add_query_arg( 'show', $key, $base ) . '#catalogcheckup-products' ),
-								$current ? ' class="current" aria-current="page"' : '',
-								esc_html( $label ),
-								$key === $last ? '' : ' |'
+								$key === $show ? ' class="current" aria-current="page"' : '',
+								esc_html( $label )
 							);
 						}
 						?>
 					</ul>
-					<br class="clear">
 				<?php endif; ?>
 			<?php endif; ?>
 
 			<?php if ( ! $rows ) : ?>
-				<?php if ( $all && ! $overview ) : ?>
-					<p class="catalogcheckup-none"><?php esc_html_e( 'No products here.', 'catalog-checkup' ); ?></p>
+				<?php if ( $all ) : ?>
+					<p class="catalogcheckup-none"><?php $overview ? esc_html_e( 'None of the checked products needs attention. Choose another list above to see them.', 'catalog-checkup' ) : esc_html_e( 'No products here.', 'catalog-checkup' ); ?></p>
 				<?php endif; ?>
 			<?php else : ?>
 				<p class="catalogcheckup-hint"><?php esc_html_e( 'Open a product, fix it and save it. It is checked again as soon as you save.', 'catalog-checkup' ); ?></p>
@@ -353,7 +350,7 @@ class CATALOGCHECKUP_Admin {
 										echo self::badge( 'ok' === $r['status'] && $r['issues'] ? 'info' : $r['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
 									}
 									?>
-									<br><span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: time, e.g. "5 mins". */ __( 'Checked %s ago', 'catalog-checkup' ), human_time_diff( (int) $r['time'] ) ) ); ?></span>
+									<br><span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: time, e.g. "5 mins". */ __( 'Checked %s ago', 'catalog-checkup' ), CATALOGCHECKUP_Check::digits( human_time_diff( (int) $r['time'] ) ) ) ); ?></span>
 								</span>
 							</td>
 							<td><?php self::render_issues( $r['issues'], $issue, '' !== $issue && $once ); ?></td>
@@ -372,14 +369,22 @@ class CATALOGCHECKUP_Admin {
 				<?php
 				if ( $pages > 1 ) {
 					echo '<div class="tablenav"><div class="tablenav-pages">';
+					$links = paginate_links(
+						array(
+							'base'    => add_query_arg( 'paged', '%#%' ),
+							'format'  => '',
+							'current' => $paged,
+							'total'   => $pages,
+						)
+					);
+					// Only the numbers people see, not the ones in the links.
 					echo wp_kses_post(
-						paginate_links(
-							array(
-								'base'    => add_query_arg( 'paged', '%#%' ),
-								'format'  => '',
-								'current' => $paged,
-								'total'   => $pages,
-							)
+						preg_replace_callback(
+							'/>[^<]+</',
+							static function ( $m ) {
+								return CATALOGCHECKUP_Check::digits( $m[0] );
+							},
+							(string) $links
 						)
 					);
 					echo '</div></div>';
@@ -413,7 +418,7 @@ class CATALOGCHECKUP_Admin {
 				<?php foreach ( $hidden as $code ) : ?>
 					<li>
 						<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>"><?php echo esc_html( CATALOGCHECKUP_Check::label( $code ) ); ?></a>
-						<span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: number of products. */ _n( '%s product', '%s products', $by_code[ $code ], 'catalog-checkup' ), number_format_i18n( $by_code[ $code ] ) ) ); ?></span>
+						<span class="catalogcheckup-muted"><?php echo esc_html( sprintf( /* translators: %s: number of products. */ _n( '%s product', '%s products', $by_code[ $code ], 'catalog-checkup' ), self::number( $by_code[ $code ] ) ) ); ?></span>
 						<?php self::tip_button( $code, false, __( 'Show again', 'catalog-checkup' ) ); ?>
 					</li>
 				<?php endforeach; ?>
@@ -439,12 +444,12 @@ class CATALOGCHECKUP_Admin {
 		} elseif ( $counts['error'] ) {
 			$mood = 'error';
 			/* translators: %s: number of products. */
-			$title = sprintf( _n( '%s product has a problem', '%s products have a problem', $counts['error'], 'catalog-checkup' ), number_format_i18n( $counts['error'] ) );
+			$title = sprintf( _n( '%s product has a problem', '%s products have a problem', $counts['error'], 'catalog-checkup' ), self::number( $counts['error'] ) );
 			$text  = __( 'Start with the problems: customers cannot buy these products, or see something wrong.', 'catalog-checkup' );
 		} elseif ( $counts['warn'] ) {
 			$mood = 'warn';
 			/* translators: %s: number of products. */
-			$title = sprintf( _n( '%s product has a warning', '%s products have a warning', $counts['warn'], 'catalog-checkup' ), number_format_i18n( $counts['warn'] ) );
+			$title = sprintf( _n( '%s product has a warning', '%s products have a warning', $counts['warn'], 'catalog-checkup' ), self::number( $counts['warn'] ) );
 			$text  = __( 'No problems were found. The warnings are worth a look.', 'catalog-checkup' );
 		} elseif ( empty( $run['finished'] ) ) {
 			// Do not say that all is well when part of the shop was never looked at.
@@ -455,7 +460,7 @@ class CATALOGCHECKUP_Admin {
 			$mood  = 'ok';
 			$title = __( 'Nothing urgent', 'catalog-checkup' );
 			/* translators: %s: number of products. */
-			$text = sprintf( _n( 'No problems or warnings. %s product has a tip you can look at when you have time.', 'No problems or warnings. %s products have tips you can look at when you have time.', $tips, 'catalog-checkup' ), number_format_i18n( $tips ) );
+			$text = sprintf( _n( 'No problems or warnings. %s product has a tip you can look at when you have time.', 'No problems or warnings. %s products have tips you can look at when you have time.', $tips, 'catalog-checkup' ), self::number( $tips ) );
 		} else {
 			$mood  = 'ok';
 			$title = __( 'Everything looks good', 'catalog-checkup' );
@@ -470,7 +475,7 @@ class CATALOGCHECKUP_Admin {
 					<?php
 					if ( ! empty( $run['finished'] ) ) {
 						/* translators: 1: number of products, 2: date and time. */
-						echo esc_html( sprintf( __( 'Products checked: %1$s. Last full check: %2$s.', 'catalog-checkup' ), number_format_i18n( $total ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $run['finished'] ) ) );
+						echo esc_html( sprintf( __( 'Products checked: %1$s. Last full check: %2$s.', 'catalog-checkup' ), self::number( $total ), CATALOGCHECKUP_Check::digits( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $run['finished'] ) ) ) );
 					} elseif ( ! empty( $run['started'] ) ) {
 						esc_html_e( 'The last full check was stopped before the end.', 'catalog-checkup' );
 					}
@@ -522,7 +527,7 @@ class CATALOGCHECKUP_Admin {
 					<?php foreach ( $found as $code => $n ) : ?>
 						<li>
 							<a href="<?php echo esc_url( add_query_arg( 'issue', $code, $base ) ); ?>">
-								<span class="catalogcheckup-count"><?php echo esc_html( number_format_i18n( $n ) ); ?></span>
+								<span class="catalogcheckup-count"><?php echo esc_html( self::number( $n ) ); ?></span>
 								<span><?php echo esc_html( CATALOGCHECKUP_Check::label( $code ) ); ?></span>
 							</a>
 						</li>
@@ -581,7 +586,7 @@ class CATALOGCHECKUP_Admin {
 		}
 		if ( $other ) {
 			/* translators: %s: number of other things found for this product. */
-			echo '<details><summary>' . esc_html( sprintf( _n( '%s more thing', '%s more things', count( $other ), 'catalog-checkup' ), number_format_i18n( count( $other ) ) ) ) . '</summary><ul class="catalogcheckup-issues">';
+			echo '<details><summary>' . esc_html( sprintf( _n( '%s more thing', '%s more things', count( $other ), 'catalog-checkup' ), self::number( count( $other ) ) ) ) . '</summary><ul class="catalogcheckup-issues">';
 			foreach ( $other as $i ) {
 				echo '<li class="catalogcheckup-' . esc_attr( $i[1] ) . '">' . esc_html( CATALOGCHECKUP_Check::message( $i ) ) . '</li>';
 			}
@@ -589,6 +594,16 @@ class CATALOGCHECKUP_Admin {
 		} elseif ( $once ) {
 			esc_html_e( 'Nothing else.', 'catalog-checkup' );
 		}
+	}
+
+	/**
+	 * A number for people to read, in the digits of the current language.
+	 *
+	 * @param int $n Number.
+	 * @return string
+	 */
+	private static function number( $n ) {
+		return CATALOGCHECKUP_Check::digits( number_format_i18n( $n ) );
 	}
 
 	/**

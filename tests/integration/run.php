@@ -421,6 +421,33 @@ catalogcheckup_ok( array() === CATALOGCHECKUP_Admin::hidden() && false === strpo
 catalogcheckup_ok( get_post_meta( $tips[0], CATALOGCHECKUP_Check::META, true ) === $before, 'hide: stored results are not touched' );
 null === $had ? delete_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION ) : update_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION, $had, false );
 
+// Digits of the language, such as Persian.
+catalogcheckup_ok( 'A-12, 3' === CATALOGCHECKUP_Check::digits( 'A-12, 3' ), 'digits: unchanged in English' );
+$own  = '۰۱۲۳۴۵۶۷۸۹';
+$fake = static function ( $t, $source, $domain ) use ( &$own ) {
+	return 'catalog-checkup' === $domain && '0123456789' === $source ? $own : $t;
+};
+add_filter( 'gettext', $fake, 10, 3 );
+catalogcheckup_ok( '۲۸۸ of ۱۰' === CATALOGCHECKUP_Check::digits( '288 of 10' ), 'digits: written in the language' );
+$t = CATALOGCHECKUP_Check::message( array( 'same_name', 'info', array( 2, 'AB-10', array( 'AB-11', '#42' ) ) ) );
+catalogcheckup_ok( false !== strpos( $t, '۲' ) && false !== strpos( $t, 'AB-10' ) && false !== strpos( $t, 'AB-11, #42' ), 'digits: SKUs keep their digits', $t );
+$t = CATALOGCHECKUP_Check::message( array( 'external_bad_url', 'error', array( 'shop/12' ) ) );
+catalogcheckup_ok( false !== strpos( $t, 'shop/12' ), 'digits: links keep their digits', $t );
+$t = CATALOGCHECKUP_Check::message( array( 'sale_not_lower', 'error', array( '75', '60' ) ) );
+catalogcheckup_ok( false !== strpos( $t, '۷۵' ) && false !== strpos( $t, '۶۰' ), 'digits: prices are written in the language', $t );
+$h = catalogcheckup_report( array( $bare ) );
+catalogcheckup_ok( false !== strpos( $h, 'Problems (۱)' ), 'digits: counts in the report' );
+catalogcheckup_ok( ! preg_match( '/(?:href|value|data-product)="[^"]*[۰-۹]/u', $h ), 'digits: never in links or form values' );
+$own = '۰۱۲';
+catalogcheckup_ok( '288' === CATALOGCHECKUP_Check::digits( '288' ), 'digits: an incomplete translation is ignored' );
+remove_filter( 'gettext', $fake, 10 );
+
+// Nothing needs attention: the report says so.
+$h = catalogcheckup_report( $tips );
+catalogcheckup_ok( false !== strpos( $h, 'None of the checked products needs attention' ), 'report: says when nothing needs attention' );
+$h = catalogcheckup_report( array( $bare ) );
+catalogcheckup_ok( false === strpos( $h, 'None of the checked products' ), 'report: does not say so when a product has a problem' );
+
 wp_set_current_user( 0 );
 catalogcheckup_ok( '' === catalogcheckup_report( $tips ), 'report: nothing without permission' );
 

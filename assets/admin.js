@@ -38,8 +38,15 @@
 		progress.textContent = text;
 	}
 
+	function number( n ) {
+		var own = Array.from( cfg.digits || '0123456789' );
+		return String( n ).replace( /[0-9]/g, function ( d ) {
+			return own[ d ];
+		} );
+	}
+
 	function format( tpl, a, b, c ) {
-		return String( tpl ).replace( '%1$d', a ).replace( '%2$d', b ).replace( '%3$d', c );
+		return String( tpl ).replace( '%1$d', number( a ) ).replace( '%2$d', number( b ) ).replace( '%3$d', number( c ) );
 	}
 
 	function busy( on ) {
