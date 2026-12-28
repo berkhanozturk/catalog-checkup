@@ -286,7 +286,7 @@ class CATALOGCHECKUP_Check {
 				return __( 'The price is 0. If the product is not meant to be free, customers can order it for nothing.', 'catalog-checkup' );
 			case 'sale_not_lower':
 				/* translators: 1: sale price, 2: regular price. */
-				return self::digits( sprintf( __( 'The sale price (%1$s) is not lower than the regular price (%2$s). The "Sale" badge is misleading.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ), (string) ( $a[1] ?? '' ) ) );
+				return self::digits( sprintf( __( 'The sale price (%1$s) is not lower than the regular price (%2$s), so WooCommerce does not treat it as a sale. Enter a lower sale price or leave it empty.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ), (string) ( $a[1] ?? '' ) ) );
 			case 'sale_ended':
 				return sprintf(
 					/* translators: %s: date the sale ended. */

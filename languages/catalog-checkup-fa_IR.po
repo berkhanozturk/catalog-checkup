@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Catalog Checkup 1.5.0\n"
+"Project-Id-Version: Catalog Checkup 1.5.1\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -237,8 +237,8 @@ msgid "The price is 0. If the product is not meant to be free, customers can ord
 msgstr "قیمت ۰ است. اگر این محصول قرار نیست رایگان باشد، مشتری می‌تواند آن را مجانی سفارش دهد."
 
 #, php-format
-msgid "The sale price (%1$s) is not lower than the regular price (%2$s). The \"Sale\" badge is misleading."
-msgstr "قیمت حراج (%1$s) از قیمت عادی (%2$s) کمتر نیست. برچسب «حراج» گمراه‌کننده است."
+msgid "The sale price (%1$s) is not lower than the regular price (%2$s), so WooCommerce does not treat it as a sale. Enter a lower sale price or leave it empty."
+msgstr "قیمت حراج (%1$s) از قیمت عادی (%2$s) کمتر نیست، پس ووکامرس آن را حراج حساب نمی‌کند. قیمت حراج کمتری وارد کنید یا آن را خالی بگذارید."
 
 #, php-format
 msgid "The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running."
