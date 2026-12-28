@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.1
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -46,7 +46,7 @@ Tips:
 * A buy button that goes to a search page instead of the product.
 * An external/affiliate product with no price.
 
-The report shows how many products have each issue; click one to see just those products. Each row links to the product's edit screen.
+The report shows how many products have each issue; click one to see just those products. Each row links to the product's edit screen. You can also download the report as an Excel file.
 
 **Persian (fa_IR) translation included**, with right-to-left screens.
 
@@ -92,6 +92,9 @@ The stored results (one hidden field per product), the time of the last check an
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.6.0 =
+* New: "Download for Excel". The report as an Excel file (.xlsx) with one row per thing found, problems first, and links to edit and view each product. You can filter it, print it or send it to someone. Hidden tips are left out.
 
 = 1.5.1 =
 * Fixed: the message about a sale price that is not lower than the regular price gave the wrong reason. WooCommerce does not show such a price as a sale. The message now says so and tells you what to do.

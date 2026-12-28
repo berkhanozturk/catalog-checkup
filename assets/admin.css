@@ -17,6 +17,9 @@
 .catalogcheckup-running progress { display: block; width: 100%; height: 14px; }
 .catalogcheckup-progress { margin: 8px 0 0; font-weight: 600; }
 
+.catalogcheckup-run form { margin-top: 10px; }
+.catalogcheckup-run form .button { width: 100%; min-height: 36px; }
+
 /* What was found, by level. */
 .catalogcheckup-group { margin: 0 0 24px; }
 .catalogcheckup-group h2, .catalogcheckup-about h2 { margin: 0; font-size: 17px; }

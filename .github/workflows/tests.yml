@@ -20,7 +20,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, json
+          extensions: mbstring, json, dom
           coverage: none
       - name: PHP syntax check
         run: |
@@ -31,6 +31,8 @@ jobs:
           exit $status
       - name: Rules
         run: php tests/test-rules.php
+      - name: Excel file
+        run: php tests/test-xlsx.php
 
   translations:
     name: Translation files

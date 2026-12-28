@@ -30,6 +30,7 @@ class CATALOGCHECKUP_Admin {
 		add_action( 'wp_ajax_catalogcheckup_ids', array( __CLASS__, 'ajax_ids' ) );
 		add_action( 'wp_ajax_catalogcheckup_batch', array( __CLASS__, 'ajax_batch' ) );
 		add_action( 'admin_post_catalogcheckup_tip', array( __CLASS__, 'save_tip' ) );
+		add_action( 'admin_post_catalogcheckup_export', array( __CLASS__, 'export' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( CATALOGCHECKUP_FILE ), array( __CLASS__, 'action_links' ) );
 	}
 
@@ -158,6 +159,145 @@ class CATALOGCHECKUP_Admin {
 	}
 
 	/**
+	 * The stored results of all published products.
+	 *
+	 * @return array<int, array> Results by product ID.
+	 */
+	private static function results() {
+		$checked = get_posts(
+			array(
+				'post_type'      => 'product',
+				'post_status'    => 'publish',
+				'fields'         => 'ids',
+				'posts_per_page' => -1,
+				'no_found_rows'  => true,
+				'meta_key'       => CATALOGCHECKUP_Check::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			)
+		);
+		update_postmeta_cache( $checked );
+		$out = array();
+		foreach ( $checked as $pid ) {
+			$r = get_post_meta( $pid, CATALOGCHECKUP_Check::META, true );
+			if ( is_array( $r ) && isset( $r['status'] ) && in_array( $r['status'], array( 'error', 'warn', 'ok' ), true ) ) {
+				$out[ $pid ] = $r;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The rows of the Excel report: one per thing found, problems first. Hidden tips are left out.
+	 *
+	 * @return array Rows for CATALOGCHECKUP_Xlsx::build().
+	 */
+	public static function export_rows() {
+		$hidden = self::hidden();
+		$order  = array_flip( array_keys( CATALOGCHECKUP_Rules::codes() ) );
+		$levels = array_flip( CATALOGCHECKUP_Rules::LEVELS );
+		$names  = array(
+			'error' => __( 'Problem', 'catalog-checkup' ),
+			'warn'  => __( 'Warning', 'catalog-checkup' ),
+			'info'  => __( 'Tip', 'catalog-checkup' ),
+		);
+		$found  = array();
+		$all    = self::results();
+		_prime_post_caches( array_keys( $all ), false, false );
+		foreach ( $all as $pid => $r ) {
+			$issues = array_filter(
+				(array) $r['issues'],
+				static function ( $i ) use ( $hidden, $names ) {
+					return isset( $names[ $i[1] ] ) && ! in_array( $i[0], $hidden, true );
+				}
+			);
+			if ( ! $issues ) {
+				continue;
+			}
+			$title = html_entity_decode( wp_strip_all_tags( get_the_title( $pid ) ), ENT_QUOTES, 'UTF-8' );
+			$title = '' !== $title ? $title : '#' . $pid;
+			$edit  = (string) get_edit_post_link( $pid, 'raw' );
+			foreach ( $issues as $i ) {
+				$found[] = array(
+					// Checks added by other code come after the built-in ones of the same level.
+					array( $levels[ $i[1] ], $order[ $i[0] ] ?? 999, $i[0], $title, $pid ),
+					array(
+						array(
+							'text'  => $names[ $i[1] ],
+							'style' => 'info' === $i[1] ? 'own' : $i[1],
+						),
+						$title,
+						(string) get_post_meta( $pid, '_sku', true ),
+						array(
+							'text'  => CATALOGCHECKUP_Check::label( $i[0] ),
+							'style' => 'own',
+						),
+						array(
+							'text'  => CATALOGCHECKUP_Check::message( $i ),
+							'style' => 'own',
+						),
+						'' === $edit ? '' : array(
+							'text' => __( 'Edit product', 'catalog-checkup' ),
+							'url'  => $edit,
+						),
+						array(
+							'text' => __( 'View in shop', 'catalog-checkup' ),
+							'url'  => (string) get_permalink( $pid ),
+						),
+					),
+				);
+			}
+		}
+		usort(
+			$found,
+			static function ( $a, $b ) {
+				return $a[0] <=> $b[0];
+			}
+		);
+		return array_column( $found, 1 );
+	}
+
+	/**
+	 * The "Download for Excel" button.
+	 */
+	public static function export() {
+		check_admin_referer( 'catalogcheckup_export' );
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'catalog-checkup' ), '', array( 'response' => 403 ) );
+		}
+		$rows = self::export_rows();
+		if ( ! $rows ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
+			exit;
+		}
+		require_once CATALOGCHECKUP_DIR . 'includes/class-catalogcheckup-xlsx.php';
+		$file = CATALOGCHECKUP_Xlsx::build(
+			__( 'Catalog Checkup', 'catalog-checkup' ),
+			array(
+				__( 'Level', 'catalog-checkup' ),
+				__( 'Product', 'catalog-checkup' ),
+				__( 'SKU', 'catalog-checkup' ),
+				__( 'Found', 'catalog-checkup' ),
+				__( 'Details', 'catalog-checkup' ),
+				__( 'Edit product', 'catalog-checkup' ),
+				__( 'View in shop', 'catalog-checkup' ),
+			),
+			$rows,
+			array( 12, 40, 18, 32, 70, 16, 16 ),
+			is_rtl()
+		);
+		// Anything another plugin printed before would break the file.
+		while ( ob_get_level() && ob_end_clean() ) {
+			continue;
+		}
+		nocache_headers();
+		header( 'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' );
+		header( 'Content-Disposition: attachment; filename="catalog-checkup-' . wp_date( 'Y-m-d' ) . '.xlsx"' );
+		header( 'Content-Length: ' . strlen( $file ) );
+		header( 'X-Content-Type-Options: nosniff' );
+		echo $file; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- an Excel file, not HTML. Its texts are escaped for XML.
+		exit;
+	}
+
+	/**
 	 * The report.
 	 */
 	public static function render() {
@@ -176,16 +316,6 @@ class CATALOGCHECKUP_Admin {
 		$base = admin_url( 'admin.php?page=' . self::PAGE );
 		$run  = get_option( CATALOGCHECKUP_Check::RUN_OPTION, array() );
 
-		$checked = get_posts(
-			array(
-				'post_type'      => 'product',
-				'post_status'    => 'publish',
-				'fields'         => 'ids',
-				'posts_per_page' => -1,
-				'no_found_rows'  => true,
-				'meta_key'       => CATALOGCHECKUP_Check::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-			)
-		);
 		$counts  = array(
 			'error' => 0,
 			'warn'  => 0,
@@ -200,12 +330,7 @@ class CATALOGCHECKUP_Admin {
 			'warn'  => 1,
 			'ok'    => 2,
 		);
-		update_postmeta_cache( $checked );
-		foreach ( $checked as $pid ) {
-			$r = get_post_meta( $pid, CATALOGCHECKUP_Check::META, true );
-			if ( ! is_array( $r ) || ! isset( $r['status'], $rank[ $r['status'] ] ) ) {
-				continue;
-			}
+		foreach ( self::results() as $pid => $r ) {
 			++$counts[ $r['status'] ];
 			$has = array();
 			foreach ( (array) $r['issues'] as $i ) {
@@ -264,7 +389,7 @@ class CATALOGCHECKUP_Admin {
 		?>
 		<div class="wrap catalogcheckup-wrap">
 			<h1><?php esc_html_e( 'Catalog Checkup', 'catalog-checkup' ); ?></h1>
-			<?php self::render_status( $run, $counts, $tips, (bool) array_filter( array_intersect_key( $by_code, array_flip( $hidden ) ) ) ); ?>
+			<?php self::render_status( $run, $counts, $tips, (bool) array_filter( array_intersect_key( $by_code, array_flip( $hidden ) ) ), $urgent + $tips > 0 ); ?>
 
 			<?php if ( $all ) : ?>
 				<?php
@@ -434,8 +559,9 @@ class CATALOGCHECKUP_Admin {
 	 * @param array $counts Products per status: error, warn, ok.
 	 * @param int   $tips   Products without problems or warnings that have a tip.
 	 * @param bool  $hiding Are there hidden tips that apply to some products?
+	 * @param bool  $export Is there anything to put in an Excel file?
 	 */
-	private static function render_status( $run, array $counts, $tips, $hiding ) {
+	private static function render_status( $run, array $counts, $tips, $hiding, $export ) {
 		$total = array_sum( $counts );
 		if ( ! $total ) {
 			$mood  = 'new';
@@ -486,6 +612,13 @@ class CATALOGCHECKUP_Admin {
 			<div class="catalogcheckup-run">
 				<button type="button" class="button button-primary button-hero" id="catalogcheckup-start"><?php $total ? esc_html_e( 'Check all products again', 'catalog-checkup' ) : esc_html_e( 'Check all products', 'catalog-checkup' ); ?></button>
 				<button type="button" class="button button-hero" id="catalogcheckup-stop" hidden><?php esc_html_e( 'Stop', 'catalog-checkup' ); ?></button>
+				<?php if ( $export ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+						<input type="hidden" name="action" value="catalogcheckup_export">
+						<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'catalogcheckup_export' ) ); ?>">
+						<button type="submit" class="button" id="catalogcheckup-export"><?php esc_html_e( 'Download for Excel', 'catalog-checkup' ); ?></button>
+					</form>
+				<?php endif; ?>
 			</div>
 			<div class="catalogcheckup-running">
 				<progress id="catalogcheckup-meter" max="100" value="0" hidden aria-label="<?php esc_attr_e( 'Progress of the check', 'catalog-checkup' ); ?>"></progress>

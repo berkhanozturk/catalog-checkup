@@ -22,6 +22,7 @@ Run these before you open a pull request. Every test must pass:
 
 ```
 php tests/test-rules.php
+php tests/test-xlsx.php
 php tests/integration/run.php /path/to/wordpress/wp-load.php
 ```
 

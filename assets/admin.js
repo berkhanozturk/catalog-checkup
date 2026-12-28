@@ -7,6 +7,7 @@
 		return;
 	}
 	var stop = document.getElementById( 'catalogcheckup-stop' );
+	var exportButton = document.getElementById( 'catalogcheckup-export' );
 	var progress = document.getElementById( 'catalogcheckup-progress' );
 	var meter = document.getElementById( 'catalogcheckup-meter' );
 	var size = parseInt( cfg.batch, 10 ) || 20;
@@ -53,6 +54,9 @@
 		start.disabled = on;
 		start.hidden = on;
 		stop.hidden = ! on;
+		if ( exportButton ) {
+			exportButton.hidden = on; // The report is not complete while a check is running.
+		}
 		meter.hidden = ! on;
 		if ( on ) {
 			stop.focus();
