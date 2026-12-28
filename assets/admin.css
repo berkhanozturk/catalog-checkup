@@ -41,7 +41,12 @@
 .catalogcheckup-hidden li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px; }
 
 /* Products. */
-.catalogcheckup-filter { float: none; margin: 4px 0 8px; }
+.catalogcheckup-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.catalogcheckup-filter li { margin: 0; }
+.catalogcheckup-filter a { display: flex; align-items: center; box-sizing: border-box; min-height: 40px; padding: 6px 14px; border: 1px solid #8c8f94; border-radius: 6px; background: #fff; color: #1d2327; font-size: 14px; text-decoration: none; }
+.catalogcheckup-filter a:hover, .catalogcheckup-filter a:focus { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+.catalogcheckup-filter a.current { border-color: #1d2327; background: #1d2327; color: #fff; font-weight: 600; }
+.catalogcheckup-none { margin: 0; padding: 18px 20px; border: 1px solid #c3c4c7; border-radius: 6px; background: #fff; font-size: 14px; }
 .catalogcheckup-hint { margin: 0 0 8px; color: #50575e; }
 .catalogcheckup-table td { padding: 12px 10px; vertical-align: top; }
 .catalogcheckup-table th:first-child { width: 34%; }

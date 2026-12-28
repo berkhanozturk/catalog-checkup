@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,12 @@ The stored results (one hidden field per product), the time of the last check an
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.5.0 =
+* The lists of products (needs attention, problems, warnings, tips, all) are now buttons that are easy to see and tap.
+* When no product needs attention, the report says so instead of leaving an empty space.
+* Numbers and dates use the digits of your language, such as Persian. SKUs and links stay as they are.
+* Persian: SKU is explained as a product code.
 
 = 1.4.0 =
 * New: hide a kind of tip that does not matter for your shop. Hidden tips are listed at the bottom of the report and can be shown again.

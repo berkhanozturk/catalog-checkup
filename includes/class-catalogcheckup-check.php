@@ -252,6 +252,20 @@ class CATALOGCHECKUP_Check {
 	}
 
 	/**
+	 * Write the numbers in a text with the digits of the current language, such as ۱۲۳ in Persian.
+	 *
+	 * Only for text to read. Never for links, SKUs or anything a computer reads.
+	 *
+	 * @param string $text Text.
+	 * @return string
+	 */
+	public static function digits( $text ) {
+		/* translators: The ten digits of your language, from 0 to 9. Leave them as they are if your language uses 0123456789. */
+		$own = preg_split( '//u', __( '0123456789', 'catalog-checkup' ), -1, PREG_SPLIT_NO_EMPTY );
+		return is_array( $own ) && 10 === count( $own ) ? strtr( (string) $text, $own ) : (string) $text;
+	}
+
+	/**
 	 * Text of one issue, for people.
 	 *
 	 * @param array $issue [code, level, args].
@@ -267,17 +281,17 @@ class CATALOGCHECKUP_Check {
 				return __( 'None of the variations has a price (or there are no variations), so nobody can buy this product.', 'catalog-checkup' );
 			case 'variations_unpriced':
 				/* translators: 1: variations without a price, 2: all enabled variations. */
-				return sprintf( __( '%1$d of %2$d variations have no price. Customers cannot choose them.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ), (int) ( $a[1] ?? 0 ) );
+				return self::digits( sprintf( __( '%1$d of %2$d variations have no price. Customers cannot choose them.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ), (int) ( $a[1] ?? 0 ) ) );
 			case 'zero_price':
 				return __( 'The price is 0. If the product is not meant to be free, customers can order it for nothing.', 'catalog-checkup' );
 			case 'sale_not_lower':
 				/* translators: 1: sale price, 2: regular price. */
-				return sprintf( __( 'The sale price (%1$s) is not lower than the regular price (%2$s). The "Sale" badge is misleading.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ), (string) ( $a[1] ?? '' ) );
+				return self::digits( sprintf( __( 'The sale price (%1$s) is not lower than the regular price (%2$s). The "Sale" badge is misleading.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ), (string) ( $a[1] ?? '' ) ) );
 			case 'sale_ended':
 				return sprintf(
 					/* translators: %s: date the sale ended. */
 					__( 'The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running.', 'catalog-checkup' ),
-					wp_date( get_option( 'date_format' ), (int) ( $a[0] ?? 0 ) )
+					self::digits( wp_date( get_option( 'date_format' ), (int) ( $a[0] ?? 0 ) ) )
 				);
 			case 'grouped_empty':
 				return __( 'This grouped product contains no products.', 'catalog-checkup' );
@@ -298,18 +312,18 @@ class CATALOGCHECKUP_Check {
 				return __( 'No description at all. Customers and search engines learn nothing about the product.', 'catalog-checkup' );
 			case 'thin_description':
 				/* translators: %d: number of words. */
-				return sprintf( __( 'The description is very short (%d words).', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+				return self::digits( sprintf( __( 'The description is very short (%d words).', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) ) );
 			case 'stock_qty_missing':
 				return __( 'Stock is managed, but no quantity is set.', 'catalog-checkup' );
 			case 'negative_stock':
 				/* translators: %d: stock quantity. */
-				return sprintf( __( 'The stock quantity is negative (%d). More was sold than you had.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+				return self::digits( sprintf( __( 'The stock quantity is negative (%d). More was sold than you had.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) ) );
 			case 'stock_says_in':
 				/* translators: %d: stock quantity. */
-				return sprintf( __( 'Marked "In stock" but the quantity is %d and backorders are off. Usually caused by an import or another plugin.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+				return self::digits( sprintf( __( 'Marked "In stock" but the quantity is %d and backorders are off. Usually caused by an import or another plugin.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) ) );
 			case 'stock_says_out':
 				/* translators: %d: stock quantity. */
-				return sprintf( __( 'Marked "Out of stock" although %d are in stock. You may be losing sales.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+				return self::digits( sprintf( __( 'Marked "Out of stock" although %d are in stock. You may be losing sales.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) ) );
 			case 'check_failed':
 				/* translators: %s: error message. */
 				return sprintf( __( 'This product could not be checked: %s', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
@@ -324,17 +338,25 @@ class CATALOGCHECKUP_Check {
 				return __( 'No SKU. SKUs help with imports, stock lists and price-comparison sites.', 'catalog-checkup' );
 			case 'same_name':
 				if ( ! empty( $a[2] ) ) {
-					return sprintf(
+					$text = sprintf(
 						/* translators: 1: number of other products, 2: SKU of this product, 3: SKUs of the others. */
 						__( 'Another %1$d published product(s) have exactly the same name. SKU: this one %2$s, the others %3$s. If they are different versions, put the difference (size, colour, storage) in the name.', 'catalog-checkup' ),
 						(int) ( $a[0] ?? 0 ),
-						'' !== (string) ( $a[1] ?? '' ) ? (string) $a[1] : '—',
-						implode( ', ', array_map( 'strval', (array) $a[2] ) )
+						"\x01",
+						"\x02"
+					);
+					// The SKUs go in last, so their digits stay as they are.
+					return strtr(
+						self::digits( $text ),
+						array(
+							"\x01" => '' !== (string) ( $a[1] ?? '' ) ? (string) $a[1] : '—',
+							"\x02" => implode( ', ', array_map( 'strval', (array) $a[2] ) ),
+						)
 					);
 				}
 				// A result stored by version 1.1.0 or older has only the number.
 				/* translators: %d: number of other products. */
-				return sprintf( __( 'Another %d published product(s) have exactly the same name. Customers may not tell them apart.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) );
+				return self::digits( sprintf( __( 'Another %d published product(s) have exactly the same name. Customers may not tell them apart.', 'catalog-checkup' ), (int) ( $a[0] ?? 0 ) ) );
 		}
 		/**
 		 * Text of a problem that was added with the catalogcheckup_product_issues filter.
