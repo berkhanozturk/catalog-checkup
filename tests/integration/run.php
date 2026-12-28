@@ -450,6 +450,73 @@ $own = '۰۱۲';
 catalogcheckup_ok( '288' === CATALOGCHECKUP_Check::digits( '288' ), 'digits: an incomplete translation is ignored' );
 remove_filter( 'gettext', $fake, 10 );
 
+// 14. The Excel report.
+
+/**
+ * Rows of the Excel report for these products only.
+ *
+ * @param int[] $ids Product IDs.
+ * @return array
+ */
+function catalogcheckup_rows( $ids ) {
+	$only = static function ( $q ) use ( $ids ) {
+		if ( 'product' === $q->get( 'post_type' ) ) {
+			$q->set( 'post__in', $ids );
+		}
+	};
+	add_action( 'pre_get_posts', $only );
+	$rows = CATALOGCHECKUP_Admin::export_rows();
+	remove_action( 'pre_get_posts', $only );
+	return $rows;
+}
+$h = catalogcheckup_report( array_merge( $tips, array( $bare ) ) );
+catalogcheckup_ok( false !== strpos( $h, 'Download for Excel' ) && false !== strpos( $h, 'value="catalogcheckup_export"' ), 'excel: the report has the button' );
+$rows = catalogcheckup_rows( array_merge( $tips, array( $bare ) ) );
+$want = 0;
+foreach ( array_merge( $tips, array( $bare ) ) as $id ) {
+	$want += count( get_post_meta( $id, CATALOGCHECKUP_Check::META, true )['issues'] );
+}
+catalogcheckup_ok( $want > 3 && count( $rows ) === $want, 'excel: one row per thing found', array( count( $rows ), $want ) );
+$levels = array_column( array_column( $rows, 0 ), 'style' );
+$sorted = $levels;
+usort(
+	$sorted,
+	static function ( $a, $b ) {
+		$order = array( 'error', 'warn', 'own' );
+		return array_search( $a, $order, true ) <=> array_search( $b, $order, true );
+	}
+);
+catalogcheckup_ok( 'error' === $levels[0] && 'own' === end( $levels ) && $levels === $sorted, 'excel: problems, then warnings, then tips', $levels );
+catalogcheckup_ok( 'No price' === $rows[0][3]['text'] && 0 === strpos( $rows[0][4]['text'], 'No price. WooCommerce hides' ), 'excel: says what was found and what it means', $rows[0] );
+catalogcheckup_ok( get_permalink( $bare ) === $rows[0][6]['url'] && false !== strpos( $rows[0][5]['url'], 'post=' . $bare . '&action=edit' ), 'excel: links to edit and view the product', $rows[0] );
+CATALOGCHECKUP_Admin::set_hidden( 'external_no_price', true );
+catalogcheckup_ok( ! in_array( CATALOGCHECKUP_Check::label( 'external_no_price' ), array_column( array_column( catalogcheckup_rows( $tips ), 3 ), 'text' ), true ), 'excel: hidden tips are left out' );
+CATALOGCHECKUP_Admin::set_hidden( 'external_no_price', false );
+wp_update_post(
+	array(
+		'ID'         => $bare,
+		'post_title' => 'Mug &amp; <b>spoon</b>',
+	)
+);
+update_post_meta( $bare, '_sku', '00123' );
+$own_check = static function ( $issues ) {
+	$issues[] = array( 'my_own', 'error', array() );
+	return $issues;
+};
+add_filter( 'catalogcheckup_product_issues', $own_check );
+CATALOGCHECKUP_Check::check( $bare );
+remove_filter( 'catalogcheckup_product_issues', $own_check );
+$rows = catalogcheckup_rows( array_merge( $tips, array( $bare ) ) );
+catalogcheckup_ok( 'Mug & spoon' === $rows[0][1] && '00123' === $rows[0][2], 'excel: plain product name, SKU with its zeros', $rows[0] );
+catalogcheckup_ok( in_array( 'my_own', array_column( array_column( $rows, 3 ), 'text' ), true ), 'excel: checks added by other code are included' );
+foreach ( array_keys( CATALOGCHECKUP_Rules::codes(), 'info', true ) as $code ) {
+	CATALOGCHECKUP_Admin::set_hidden( $code, true );
+}
+catalogcheckup_ok( false === strpos( catalogcheckup_report( $tips ), 'Download for Excel' ) && array() === catalogcheckup_rows( $tips ), 'excel: no button when there is nothing to export' );
+foreach ( CATALOGCHECKUP_Admin::hidden() as $code ) {
+	CATALOGCHECKUP_Admin::set_hidden( $code, false );
+}
+
 // Nothing needs attention: the report says so.
 $h = catalogcheckup_report( $tips );
 catalogcheckup_ok( false !== strpos( $h, 'None of the checked products needs attention' ), 'report: says when nothing needs attention' );

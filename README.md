@@ -29,6 +29,8 @@ It reads **only your own WooCommerce data**. It visits no website, sends nothing
 
 A tip that does not matter for your shop can be hidden, and shown again later. Problems and warnings always stay visible.
 
+**Download for Excel** gives you the report as an `.xlsx` file, with one row per thing found and links to each product, to filter, print or send to someone.
+
 After the first check, a product is checked again each time you save it. Nothing runs for your visitors.
 
 Prefer to look by hand first? Read [5 WooCommerce product mistakes that quietly cost you sales](docs/5-woocommerce-product-mistakes.md).
@@ -65,12 +67,14 @@ add_filter( 'catalogcheckup_issue_message', function ( $text, $issue ) {
 includes/class-catalogcheckup-rules.php   the checks, plain PHP without WordPress
 includes/class-catalogcheckup-check.php   reads products and stores results
 includes/class-catalogcheckup-admin.php   the report screen
+includes/class-catalogcheckup-xlsx.php    writes the Excel file
 tests/                         tests for the checks, and for a real shop
 tools/                         translation files and the zip
 ```
 
 ```
 php tests/test-rules.php
+php tests/test-xlsx.php
 php tests/integration/run.php /path/to/wordpress/wp-load.php   # local test site only
 python tools/build_translations.py                              # after changing a text
 python tools/build-zip.py

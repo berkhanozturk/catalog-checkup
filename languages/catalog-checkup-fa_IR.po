@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Catalog Checkup 1.5.1\n"
+"Project-Id-Version: Catalog Checkup 1.6.0\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -44,6 +44,36 @@ msgstr "بررسی نتوانست ادامه پیدا کند. لطفاً صفح�
 
 msgid "You are not allowed to do this."
 msgstr "شما اجازه انجام این کار را ندارید."
+
+msgid "Problem"
+msgstr "مشکل"
+
+msgid "Warning"
+msgstr "هشدار"
+
+msgid "Tip"
+msgstr "پیشنهاد"
+
+msgid "Edit product"
+msgstr "ویرایش محصول"
+
+msgid "View in shop"
+msgstr "دیدن در فروشگاه"
+
+msgid "Level"
+msgstr "اهمیت"
+
+msgid "Product"
+msgstr "محصول"
+
+msgid "SKU"
+msgstr "شناسه کالا (SKU)"
+
+msgid "Found"
+msgstr "مورد پیداشده"
+
+msgid "Details"
+msgstr "توضیح"
 
 msgid "Back to the overview"
 msgstr "بازگشت به نمای کلی"
@@ -89,9 +119,6 @@ msgstr "محصولی در این بخش نیست."
 msgid "Open a product, fix it and save it. It is checked again as soon as you save."
 msgstr "محصول را باز کنید، آن را درست کنید و ذخیره کنید. با هر ذخیره، محصول دوباره بررسی می‌شود."
 
-msgid "Product"
-msgstr "محصول"
-
 msgid "Also found"
 msgstr "موارد دیگر"
 
@@ -109,15 +136,9 @@ msgstr "بررسی‌شده %s پیش"
 msgid "Edit product: %s"
 msgstr "ویرایش محصول: %s"
 
-msgid "Edit product"
-msgstr "ویرایش محصول"
-
 #, php-format
 msgid "View in shop: %s (opens in a new tab)"
 msgstr "دیدن در فروشگاه: %s (در زبانه جدید باز می‌شود)"
-
-msgid "View in shop"
-msgstr "دیدن در فروشگاه"
 
 #, php-format
 msgid "Check again: %s"
@@ -181,6 +202,9 @@ msgstr "بررسی همه محصولات"
 msgid "Stop"
 msgstr "توقف"
 
+msgid "Download for Excel"
+msgstr "دانلود فایل اکسل"
+
 msgid "Progress of the check"
 msgstr "پیشرفت بررسی"
 
@@ -207,15 +231,6 @@ msgstr "چیزی برای درست کردن نیست."
 
 msgid "Nothing else."
 msgstr "مورد دیگری نیست."
-
-msgid "Problem"
-msgstr "مشکل"
-
-msgid "Warning"
-msgstr "هشدار"
-
-msgid "Tip"
-msgstr "پیشنهاد"
 
 msgid "OK"
 msgstr "سالم"
