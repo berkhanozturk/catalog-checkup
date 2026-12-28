@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,6 +92,9 @@ The stored results (one hidden field per product), the time of the last check an
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.5.1 =
+* Fixed: the message about a sale price that is not lower than the regular price gave the wrong reason. WooCommerce does not show such a price as a sale. The message now says so and tells you what to do.
 
 = 1.5.0 =
 * The lists of products (needs attention, problems, warnings, tips, all) are now buttons that are easy to see and tap.

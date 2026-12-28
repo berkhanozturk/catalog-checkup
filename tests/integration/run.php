@@ -421,6 +421,14 @@ catalogcheckup_ok( array() === CATALOGCHECKUP_Admin::hidden() && false === strpo
 catalogcheckup_ok( get_post_meta( $tips[0], CATALOGCHECKUP_Check::META, true ) === $before, 'hide: stored results are not touched' );
 null === $had ? delete_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION ) : update_option( CATALOGCHECKUP_Admin::HIDDEN_OPTION, $had, false );
 
+// A sale price that is not lower: WooCommerce does not call it a sale, and the message says so.
+$sale = new WC_Product_Simple();
+$sale->set_regular_price( '60' );
+$sale->set_sale_price( '75' );
+catalogcheckup_ok( ! $sale->is_on_sale(), 'sale: WooCommerce ignores a sale price that is not lower' );
+$t = CATALOGCHECKUP_Check::message( array( 'sale_not_lower', 'error', array( '75', '60' ) ) );
+catalogcheckup_ok( false !== strpos( $t, 'does not treat it as a sale' ) && false === strpos( $t, 'badge' ), 'sale: the message says what really happens', $t );
+
 // Digits of the language, such as Persian.
 catalogcheckup_ok( 'A-12, 3' === CATALOGCHECKUP_Check::digits( 'A-12, 3' ), 'digits: unchanged in English' );
 $own  = '۰۱۲۳۴۵۶۷۸۹';

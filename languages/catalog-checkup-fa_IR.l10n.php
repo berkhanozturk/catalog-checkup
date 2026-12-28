@@ -72,7 +72,7 @@ return ['domain'=>'catalog-checkup','plural-forms'=>'nplurals=1; plural=0;','lan
 'None of the variations has a price (or there are no variations), so nobody can buy this product.'=>'هیچ‌کدام از متغیرها قیمت ندارند (یا متغیری وجود ندارد)، پس کسی نمی‌تواند این محصول را بخرد.',
 '%1$d of %2$d variations have no price. Customers cannot choose them.'=>'%1$d متغیر از %2$d متغیر قیمت ندارند. مشتری نمی‌تواند آن‌ها را انتخاب کند.',
 'The price is 0. If the product is not meant to be free, customers can order it for nothing.'=>'قیمت ۰ است. اگر این محصول قرار نیست رایگان باشد، مشتری می‌تواند آن را مجانی سفارش دهد.',
-'The sale price (%1$s) is not lower than the regular price (%2$s). The "Sale" badge is misleading.'=>'قیمت حراج (%1$s) از قیمت عادی (%2$s) کمتر نیست. برچسب «حراج» گمراه‌کننده است.',
+'The sale price (%1$s) is not lower than the regular price (%2$s), so WooCommerce does not treat it as a sale. Enter a lower sale price or leave it empty.'=>'قیمت حراج (%1$s) از قیمت عادی (%2$s) کمتر نیست، پس ووکامرس آن را حراج حساب نمی‌کند. قیمت حراج کمتری وارد کنید یا آن را خالی بگذارید.',
 'The sale ended on %s, but the product is still sold at the sale price. WordPress scheduled tasks (WP-Cron) may not be running.'=>'حراج در تاریخ %s تمام شده، اما محصول هنوز با قیمت حراج فروخته می‌شود. ممکن است کارهای زمان‌بندی‌شده وردپرس (WP-Cron) اجرا نشوند.',
 'This grouped product contains no products.'=>'این محصول گروهی هیچ محصولی ندارد.',
 'The buy button has no link: the "Product URL" of this external product is empty.'=>'دکمه خرید لینک ندارد: «آدرس محصول» در این محصول خارجی خالی است.',
