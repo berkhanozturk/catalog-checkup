@@ -509,6 +509,45 @@ remove_filter( 'catalogcheckup_product_issues', $own_check );
 $rows = catalogcheckup_rows( array_merge( $tips, array( $bare ) ) );
 catalogcheckup_ok( 'Mug & spoon' === $rows[0][1] && '00123' === $rows[0][2], 'excel: plain product name, SKU with its zeros', $rows[0] );
 catalogcheckup_ok( in_array( 'my_own', array_column( array_column( $rows, 3 ), 'text' ), true ), 'excel: checks added by other code are included' );
+
+// The same code can have another text for each product: every row must say what the report on the screen says.
+$many  = array(
+	array( 'my_size', 'warn', array( 'XL' ) ),
+	array( 'my_size', 'warn', array() ),
+	array( 'my_size', 'warn' ),
+	array( 'my_size', 'error', array() ),
+	array( 'my_size', 'warn', array( 'S' ) ),
+	array( 'my_size', 'warn', array() ),
+);
+$sized = array();
+foreach ( $many as $n => $issue ) {
+	$p = new WC_Product_Simple();
+	$p->set_name( 'Sized ' . $n );
+	$p->set_regular_price( '5' );
+	$sized[ catalogcheckup_save( $p ) ] = $issue;
+}
+$own_check = static function ( $issues, $product ) use ( $sized ) {
+	return array( $sized[ $product->get_id() ] );
+};
+$own_text  = static function ( $text, $issue ) {
+	return 'my_size' === $issue[0] ? $issue[1] . ': ' . ( empty( $issue[2] ) ? 'no size' : 'size ' . $issue[2][0] ) : $text;
+};
+add_filter( 'catalogcheckup_product_issues', $own_check, 10, 2 );
+array_map( array( 'CATALOGCHECKUP_Check', 'check' ), array_keys( $sized ) );
+remove_filter( 'catalogcheckup_product_issues', $own_check, 10 );
+add_filter( 'catalogcheckup_issue_message', $own_text, 10, 2 );
+$got = array();
+foreach ( catalogcheckup_rows( array_keys( $sized ) ) as $row ) {
+	$got[ $row[1] ] = $row[4]['text'];
+}
+ksort( $got );
+$want = array( 'warn: size XL', 'warn: no size', 'warn: no size', 'error: no size', 'warn: size S', 'warn: no size' );
+catalogcheckup_ok( array_values( $got ) === $want, 'excel: every product has its own text, with or without details and at any level', $got );
+$h = catalogcheckup_report( array_keys( $sized ) );
+foreach ( array_count_values( $want ) as $text => $times ) {
+	catalogcheckup_ok( substr_count( $h, $text ) === $times, 'excel: the report on the screen says the same, ' . $text, substr_count( $h, $text ) );
+}
+remove_filter( 'catalogcheckup_issue_message', $own_text, 10 );
 foreach ( array_keys( CATALOGCHECKUP_Rules::codes(), 'info', true ) as $code ) {
 	CATALOGCHECKUP_Admin::set_hidden( $code, true );
 }

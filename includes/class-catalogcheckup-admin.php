@@ -212,7 +212,6 @@ class CATALOGCHECKUP_Admin {
 			'info'  => __( 'Tip', 'catalog-checkup' ),
 		);
 		$found  = array();
-		$texts  = array();
 		$all    = self::results();
 		$ids    = array_keys( $all );
 		foreach ( $ids as $n => $pid ) {
@@ -237,9 +236,6 @@ class CATALOGCHECKUP_Admin {
 			$title = CATALOGCHECKUP_Rules::has_text( get_the_title( $pid ) ) ? $title : '#' . $pid;
 			$edit  = (string) get_edit_post_link( $pid, 'raw' );
 			foreach ( $issues as $i ) {
-				if ( ! empty( $i[2] ) || ! isset( $texts[ $i[0] ] ) ) {
-					$texts[ $i[0] ] = CATALOGCHECKUP_Check::message( $i );
-				}
 				$found[] = array(
 					// Checks added by other code come after the built-in ones of the same level.
 					array( $levels[ $i[1] ], $order[ $i[0] ] ?? 999, $i[0], $title, $pid ),
@@ -255,7 +251,7 @@ class CATALOGCHECKUP_Admin {
 							'style' => 'own',
 						),
 						array(
-							'text'  => $texts[ $i[0] ],
+							'text'  => CATALOGCHECKUP_Check::message( $i ),
 							'style' => 'own',
 						),
 						'' === $edit ? '' : array(

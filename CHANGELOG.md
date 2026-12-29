@@ -2,6 +2,10 @@
 
 Files and dates are on the [releases page](https://github.com/kiajahan/catalog-checkup/releases). Made from `readme.txt` by `tools/build_changelog.py`.
 
+## 1.7.1
+
+- Fixed: in the Excel report, a check added by other code could show the text of another product. This started in 1.7.0. The report on the screen and the built-in checks were not affected.
+
 ## 1.7.0
 
 - New warning: a published product without a name. A name of only spaces or HTML tags counts as empty too. The report and the Excel file show the product ID (#123) for these products.
