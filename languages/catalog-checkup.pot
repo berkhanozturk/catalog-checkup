@@ -268,6 +268,9 @@ msgstr ""
 msgid "The buy button links to \"%s\", which is not a full web address."
 msgstr ""
 
+msgid "No name. Customers and search engines see a product without a title. Open the product and enter its name."
+msgstr ""
+
 msgid "No product image. Customers cannot see what they are buying, and the shop shows a placeholder."
 msgstr ""
 
@@ -352,6 +355,9 @@ msgid "Ended sale still active"
 msgstr ""
 
 msgid "Empty grouped product"
+msgstr ""
+
+msgid "No name"
 msgstr ""
 
 msgid "No image"

@@ -36,6 +36,7 @@ class CATALOGCHECKUP_Rules {
 			'variations_unpriced'=> 'warn',
 			'sale_ended'         => 'warn',
 			'grouped_empty'      => 'warn',
+			'no_name'            => 'warn',
 			'no_image'           => 'warn',
 			'image_missing'      => 'warn',
 			'no_category'        => 'warn',
@@ -65,6 +66,7 @@ class CATALOGCHECKUP_Rules {
 		$f = array_merge(
 			array(
 				'type'            => 'simple',
+				'name'            => null, // Null: not known, so nothing is said about it.
 				'price'           => '',
 				'regular'         => '',
 				'sale'            => '',
@@ -142,6 +144,11 @@ class CATALOGCHECKUP_Rules {
 			} elseif ( self::is_search_url( $url ) ) {
 				$add( 'external_search_url' );
 			}
+		}
+
+		// Name.
+		if ( null !== $f['name'] && ! self::has_text( $f['name'] ) ) {
+			$add( 'no_name' );
 		}
 
 		// Image.
@@ -323,6 +330,18 @@ class CATALOGCHECKUP_Rules {
 		$html  = null === $clean ? $html : $clean; // A huge script can hit PHP's regex limit: then keep the text.
 		$html = (string) preg_replace( '#</?(?:p|div|br|li|ul|ol|h[1-6]|tr|td|th|table|section|blockquote|figure|figcaption|hr)\b[^>]*>#i', ' ', $html );
 		return html_entity_decode( strip_tags( $html ), ENT_QUOTES, 'UTF-8' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- must also work without WordPress (unit tests); scripts are removed above, and the text is only counted.
+	}
+
+	/**
+	 * Does this HTML show any text? Tags, spaces ("&nbsp;" too) and invisible characters do not count.
+	 *
+	 * @param string $html HTML, such as a product name.
+	 * @return bool
+	 */
+	public static function has_text( $html ) {
+		$text = self::plain( $html );
+		// Broken UTF-8 makes the pattern fail (false): then trim() has to do.
+		return '' !== trim( $text ) && 1 !== preg_match( '/^[\s\p{Z}\p{Cf}]*$/u', $text );
 	}
 
 	/**

@@ -213,7 +213,7 @@ class CATALOGCHECKUP_Admin {
 				continue;
 			}
 			$title = html_entity_decode( wp_strip_all_tags( get_the_title( $pid ) ), ENT_QUOTES, 'UTF-8' );
-			$title = '' !== $title ? $title : '#' . $pid;
+			$title = CATALOGCHECKUP_Rules::has_text( get_the_title( $pid ) ) ? $title : '#' . $pid;
 			$edit  = (string) get_edit_post_link( $pid, 'raw' );
 			foreach ( $issues as $i ) {
 				$found[] = array(
@@ -462,7 +462,7 @@ class CATALOGCHECKUP_Admin {
 					<?php foreach ( $rows as $pid => $r ) : ?>
 						<?php
 						$title = get_the_title( $pid );
-						$title = '' !== $title ? $title : '#' . $pid;
+						$title = CATALOGCHECKUP_Rules::has_text( $title ) ? $title : '#' . $pid;
 						$edit  = (string) get_edit_post_link( $pid );
 						?>
 						<tr>

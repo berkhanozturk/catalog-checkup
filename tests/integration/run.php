@@ -517,6 +517,31 @@ foreach ( CATALOGCHECKUP_Admin::hidden() as $code ) {
 	CATALOGCHECKUP_Admin::set_hidden( $code, false );
 }
 
+// No name. WordPress may clean a name on save, so the odd ones go straight into the database, like an import does.
+$p = new WC_Product_Simple();
+$p->set_name( 'CCU no name ' . wp_rand() );
+$p->set_status( 'publish' );
+$p->set_regular_price( '100' );
+$p->set_description( 'A product with a description but no name.' );
+$nameless = catalogcheckup_save( $p );
+catalogcheckup_ok( ! in_array( 'no_name', catalogcheckup_codes( $nameless ), true ), 'a named product has no name warning' );
+foreach ( array( '', '   ', '<b></b>', "\u{00A0}", '&nbsp;' ) as $name ) {
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_title' => $name ), array( 'ID' => $nameless ) );
+	clean_post_cache( $nameless );
+	$codes = catalogcheckup_codes( $nameless );
+	catalogcheckup_ok( 1 === count( array_keys( $codes, 'no_name', true ) ) && ! in_array( 'same_name', $codes, true ), 'no name: ' . wp_json_encode( $name ), $codes );
+	catalogcheckup_ok( false !== strpos( catalogcheckup_report( array( $nameless ) ), '<bdi>#' . $nameless . '</bdi>' ), 'no name: the report shows the product ID, ' . wp_json_encode( $name ) );
+	catalogcheckup_ok( '#' . $nameless === catalogcheckup_rows( array( $nameless ) )[0][1], 'no name: so does the Excel file, ' . wp_json_encode( $name ) );
+}
+// Code that gives its own facts and knows nothing about names must not cause a warning.
+$own_facts = static function ( $f ) {
+	unset( $f['name'] );
+	return $f;
+};
+add_filter( 'catalogcheckup_product_facts', $own_facts );
+catalogcheckup_ok( ! in_array( 'no_name', catalogcheckup_codes( $nameless ), true ), 'no name: other code that leaves the name out gets no warning' );
+remove_filter( 'catalogcheckup_product_facts', $own_facts );
+
 // Nothing needs attention: the report says so.
 $h = catalogcheckup_report( $tips );
 catalogcheckup_ok( false !== strpos( $h, 'None of the checked products needs attention' ), 'report: says when nothing needs attention' );

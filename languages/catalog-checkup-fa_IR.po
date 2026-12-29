@@ -269,6 +269,9 @@ msgstr "دکمه خرید لینک ندارد: «آدرس محصول» در ای
 msgid "The buy button links to \"%s\", which is not a full web address."
 msgstr "دکمه خرید به «%s» لینک شده که یک آدرس کامل وب نیست."
 
+msgid "No name. Customers and search engines see a product without a title. Open the product and enter its name."
+msgstr "نام ندارد. مشتریان و موتورهای جستجو محصولی بدون عنوان می‌بینند. محصول را باز کنید و نام آن را وارد کنید."
+
 msgid "No product image. Customers cannot see what they are buying, and the shop shows a placeholder."
 msgstr "تصویر محصول ندارد. مشتری نمی‌بیند چه چیزی می‌خرد و فروشگاه یک تصویر خالی نشان می‌دهد."
 
@@ -354,6 +357,9 @@ msgstr "حراج تمام‌شده هنوز فعال است"
 
 msgid "Empty grouped product"
 msgstr "محصول گروهی خالی"
+
+msgid "No name"
+msgstr "بدون نام"
 
 msgid "No image"
 msgstr "بدون تصویر"

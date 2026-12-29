@@ -121,6 +121,7 @@ class CATALOGCHECKUP_Check {
 		$type = $same[ $type ] ?? $type;
 		$f    = array(
 			'type'         => in_array( $type, array( 'simple', 'variable', 'grouped', 'external' ), true ) ? $type : 'other',
+			'name'         => (string) $product->get_name( 'edit' ),
 			'price'        => (string) $product->get_price( 'edit' ),
 			'regular'      => (string) $product->get_regular_price( 'edit' ),
 			'sale'         => (string) $product->get_sale_price( 'edit' ),
@@ -196,7 +197,7 @@ class CATALOGCHECKUP_Check {
 	 */
 	private static function same_name_others( $product ) {
 		$name = (string) $product->get_name( 'edit' );
-		if ( '' === trim( $name ) ) {
+		if ( ! CATALOGCHECKUP_Rules::has_text( $name ) ) {
 			return array();
 		}
 		$ids = get_posts(
@@ -300,6 +301,8 @@ class CATALOGCHECKUP_Check {
 			case 'external_bad_url':
 				/* translators: %s: the link. */
 				return sprintf( __( 'The buy button links to "%s", which is not a full web address.', 'catalog-checkup' ), (string) ( $a[0] ?? '' ) );
+			case 'no_name':
+				return __( 'No name. Customers and search engines see a product without a title. Open the product and enter its name.', 'catalog-checkup' );
 			case 'no_image':
 				return __( 'No product image. Customers cannot see what they are buying, and the shop shows a placeholder.', 'catalog-checkup' );
 			case 'image_missing':
@@ -384,6 +387,7 @@ class CATALOGCHECKUP_Check {
 			'variations_unpriced' => __( 'Some variations have no price', 'catalog-checkup' ),
 			'sale_ended'          => __( 'Ended sale still active', 'catalog-checkup' ),
 			'grouped_empty'       => __( 'Empty grouped product', 'catalog-checkup' ),
+			'no_name'             => __( 'No name', 'catalog-checkup' ),
 			'no_image'            => __( 'No image', 'catalog-checkup' ),
 			'image_missing'       => __( 'Image deleted', 'catalog-checkup' ),
 			'no_category'         => __( 'No category', 'catalog-checkup' ),

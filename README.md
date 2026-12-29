@@ -49,6 +49,7 @@ Use **Download for Excel** to share an `.xlsx` file with one row per finding and
 
 - The price is 0, or some variations have no price
 - A sale that ended, but the product is still sold at the sale price
+- No name, or a name of only spaces or HTML tags
 - No image, or an image that was deleted from the Media Library
 - No category, no description, or an empty grouped product
 - Text an AI chatbot wrote to you instead of to customers, such as "Sure! Here is a product description:" (English and Persian)
