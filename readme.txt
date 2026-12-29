@@ -1,14 +1,14 @@
 === Catalog Checkup for WooCommerce ===
 Contributors: lazykia
-Tags: woocommerce, products, catalog, audit, persian
+Tags: woocommerce, products, catalog, audit, inventory
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Find the products that lose you sales: no price, a buy button with no link, a sale that is not a sale, no image, stock that does not add up, and more.
+Find missing prices, broken buy buttons, invalid discounts and stock errors in your WooCommerce shop. Get a prioritized report and export it to Excel.
 
 == Description ==
 
@@ -84,15 +84,23 @@ No. It makes no outside requests at all.
 
 Tips are only suggestions and do not count as problems. If a kind of tip does not matter for your shop, for example because you leave out prices on purpose, open it and click "Hide this tip". Hidden tips are listed at the bottom of the report, where you can show them again. Problems and warnings cannot be hidden.
 
+= Does it work in a shop with more than one language? =
+
+Yes. It was tested with Polylang 3.9.3 (free): the products of every language are checked, and a translation with the same name is not reported as a duplicate. Other multilingual plugins have not been tested.
+
 = What is removed when I delete the plugin? =
 
 The stored results (one hidden field per product), the time of the last check and the list of hidden tips. Your products are not touched.
 
 == Screenshots ==
 
-1. The report: counts per issue type, then the products that need attention.
+1. The report: problems, warnings and tips first, then the products that need attention.
+2. A shop where nothing urgent is left.
 
 == Changelog ==
+
+= 1.7.2 =
+* Fixed: in shops that use Polylang, the full check and the report left out the products of other languages. Products of every language are checked now, and a translation with the same name is not reported as a duplicate.
 
 = 1.7.1 =
 * Fixed: in the Excel report, a check added by other code could show the text of another product. This started in 1.7.0. The report on the screen and the built-in checks were not affected.

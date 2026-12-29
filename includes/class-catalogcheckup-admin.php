@@ -168,6 +168,7 @@ class CATALOGCHECKUP_Admin {
 		$checked = get_posts(
 			array(
 				'post_type'      => 'product',
+				'lang'           => '', // Every language, see CATALOGCHECKUP_Check::product_ids().
 				'post_status'    => 'publish',
 				'fields'         => 'ids',
 				'posts_per_page' => -1,

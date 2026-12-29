@@ -94,6 +94,7 @@ class CATALOGCHECKUP_Check {
 			get_posts(
 				array(
 					'post_type'      => 'product',
+					'lang'           => '', // Every language: Polylang would otherwise give only one of them.
 					'post_status'    => 'publish',
 					'fields'         => 'ids',
 					'posts_per_page' => -1,
@@ -253,6 +254,8 @@ class CATALOGCHECKUP_Check {
 				'post_type'      => 'product',
 				'post_status'    => 'publish',
 				'title'          => $name,
+				// A translation often keeps the name, so only the product's own language counts (Polylang).
+				'lang'           => function_exists( 'pll_get_post_language' ) ? (string) pll_get_post_language( $product->get_id() ) : '',
 				'fields'         => 'ids',
 				'posts_per_page' => 6,
 				'no_found_rows'  => true,

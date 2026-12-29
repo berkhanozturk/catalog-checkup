@@ -556,6 +556,55 @@ foreach ( CATALOGCHECKUP_Admin::hidden() as $code ) {
 	CATALOGCHECKUP_Admin::set_hidden( $code, false );
 }
 
+// Shops with more than one language. Polylang gives a list that does not name a language only one of them.
+$langs = array();
+foreach ( array( 'en', 'en', 'xx' ) as $n => $lang ) {
+	$p = new WC_Product_Simple();
+	$p->set_name( 'Model X100' );
+	$p->set_regular_price( '5' );
+	$p->set_sku( 'cc-lang-' . $n );
+	$langs[ catalogcheckup_save( $p ) ] = $lang;
+}
+list( $en1, $en2, $xx ) = array_keys( $langs );
+if ( ! function_exists( 'pll_get_post_language' ) ) {
+	/**
+	 * Stands in for Polylang's function.
+	 *
+	 * @param int $id Post ID.
+	 * @return string|false
+	 */
+	function pll_get_post_language( $id ) {
+		return $GLOBALS['langs'][ $id ] ?? false;
+	}
+}
+$one_language = static function ( $q ) use ( $langs ) {
+	if ( 'product' === $q->get( 'post_type' ) ) {
+		$lang = $q->query_vars['lang'] ?? 'en';
+		if ( '' !== $lang ) {
+			$other = array_keys( array_diff( $langs, array( $lang ) ) );
+			if ( $q->get( 'post__in' ) ) {
+				$q->set( 'post__in', array_merge( array( 0 ), array_diff( $q->get( 'post__in' ), $other ) ) );
+			} else {
+				$q->set( 'post__not_in', $other );
+			}
+		}
+	}
+};
+add_action( 'pre_get_posts', $one_language, 20 );
+catalogcheckup_ok( array() === array_diff( array_keys( $langs ), CATALOGCHECKUP_Check::product_ids() ), 'languages: the full check covers every language' );
+$same = array();
+foreach ( $langs as $id => $lang ) {
+	foreach ( CATALOGCHECKUP_Check::check( $id )['issues'] as $i ) {
+		if ( 'same_name' === $i[0] ) {
+			$same[ $id ] = $i[2][2];
+		}
+	}
+}
+catalogcheckup_ok( array( $en1 => array( 'cc-lang-1' ), $en2 => array( 'cc-lang-0' ) ) === $same, 'languages: a translation with the same name is not a duplicate', $same );
+$h = catalogcheckup_report( array_keys( $langs ), array( 'show' => 'all' ) );
+catalogcheckup_ok( false !== strpos( $h, 'data-product="' . $xx . '"' ), 'languages: the report shows every language' );
+remove_action( 'pre_get_posts', $one_language, 20 );
+
 // No name. WordPress may clean a name on save, so the odd ones go straight into the database, like an import does.
 $p = new WC_Product_Simple();
 $p->set_name( 'CCU no name ' . wp_rand() );
