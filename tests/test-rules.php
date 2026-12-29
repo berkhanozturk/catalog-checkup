@@ -56,6 +56,18 @@ function codes_for( array $f ) {
 t( 'healthy', array() === codes_for( array() ) );
 t( 'missing image is a warning', 'warn' === CATALOGCHECKUP_Rules::status( CATALOGCHECKUP_Rules::analyze( array( 'price' => '1', 'image_id' => 0, 'categories' => array( 2 ), 'words' => 30, 'sku' => 'x' ) ) ) );
 
+// Name.
+t( 'name present', array() === codes_for( array( 'name' => 'Red phone case' ) ) );
+t( 'name in Persian', array() === codes_for( array( 'name' => 'قاب گوشی' ) ) );
+t( 'name is a zero', array() === codes_for( array( 'name' => '0' ) ) );
+t( 'name inside tags', array() === codes_for( array( 'name' => '<b>Case</b>' ) ) );
+t( 'name not known: says nothing', array() === codes_for( array() ) );
+foreach ( array( '', '   ', "\t\n", '<b></b>', '<span> </span><br>', '&nbsp;', "\u{00A0}\u{00A0}", '<i>&nbsp;</i> ', "\u{200B}", "\u{200C}\u{FEFF}", "\u{3000}" ) as $empty ) {
+	t( 'no name: ' . json_encode( $empty ), array( 'no_name' ) === codes_for( array( 'name' => $empty ) ) );
+}
+t( 'broken UTF-8 still counts as a name', array() === codes_for( array( 'name' => "Caf\xE9" ) ) );
+t( 'no name is a warning', 'warn' === CATALOGCHECKUP_Rules::codes()['no_name'] );
+
 // Price.
 t( 'no price', array( 'no_price' ) === codes_for( array( 'price' => '' ) ) );
 t( 'blank price', array( 'no_price' ) === codes_for( array( 'price' => '  ' ) ) );

@@ -164,6 +164,7 @@ class CATALOGCHECKUP_Admin {
 	 * @return array<int, array> Results by product ID.
 	 */
 	private static function results() {
+		global $wpdb;
 		$checked = get_posts(
 			array(
 				'post_type'      => 'product',
@@ -174,12 +175,23 @@ class CATALOGCHECKUP_Admin {
 				'meta_key'       => CATALOGCHECKUP_Check::META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 			)
 		);
-		update_postmeta_cache( $checked );
 		$out = array();
-		foreach ( $checked as $pid ) {
-			$r = get_post_meta( $pid, CATALOGCHECKUP_Check::META, true );
-			if ( is_array( $r ) && isset( $r['status'] ) && in_array( $r['status'], array( 'error', 'warn', 'ok' ), true ) ) {
-				$out[ $pid ] = $r;
+		// Only the stored results are read. Loading every field of every product would need too much memory in a big shop.
+		foreach ( array_chunk( array_map( 'intval', $checked ), 500 ) as $ids ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$stored = $wpdb->get_results(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- only %d placeholders are put in.
+					"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND post_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') ORDER BY meta_id DESC',
+					array_merge( array( CATALOGCHECKUP_Check::META ), $ids )
+				)
+			);
+			$by_id = array_column( (array) $stored, 'meta_value', 'post_id' );
+			foreach ( $ids as $pid ) {
+				$r = isset( $by_id[ $pid ] ) ? maybe_unserialize( $by_id[ $pid ] ) : null;
+				if ( is_array( $r ) && isset( $r['status'] ) && in_array( $r['status'], array( 'error', 'warn', 'ok' ), true ) ) {
+					$out[ $pid ] = $r;
+				}
 			}
 		}
 		return $out;
@@ -200,9 +212,18 @@ class CATALOGCHECKUP_Admin {
 			'info'  => __( 'Tip', 'catalog-checkup' ),
 		);
 		$found  = array();
+		$texts  = array();
 		$all    = self::results();
-		_prime_post_caches( array_keys( $all ), false, false );
-		foreach ( $all as $pid => $r ) {
+		$ids    = array_keys( $all );
+		foreach ( $ids as $n => $pid ) {
+			if ( 0 === $n % 200 ) {
+				// A few products at a time, and the ones before are forgotten: a big shop does not fit in memory.
+				if ( $n > 0 && function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) {
+					wp_cache_flush_runtime();
+				}
+				_prime_post_caches( array_slice( $ids, $n, 200 ), false, true );
+			}
+			$r      = $all[ $pid ];
 			$issues = array_filter(
 				(array) $r['issues'],
 				static function ( $i ) use ( $hidden, $names ) {
@@ -213,9 +234,12 @@ class CATALOGCHECKUP_Admin {
 				continue;
 			}
 			$title = html_entity_decode( wp_strip_all_tags( get_the_title( $pid ) ), ENT_QUOTES, 'UTF-8' );
-			$title = '' !== $title ? $title : '#' . $pid;
+			$title = CATALOGCHECKUP_Rules::has_text( get_the_title( $pid ) ) ? $title : '#' . $pid;
 			$edit  = (string) get_edit_post_link( $pid, 'raw' );
 			foreach ( $issues as $i ) {
+				if ( ! empty( $i[2] ) || ! isset( $texts[ $i[0] ] ) ) {
+					$texts[ $i[0] ] = CATALOGCHECKUP_Check::message( $i );
+				}
 				$found[] = array(
 					// Checks added by other code come after the built-in ones of the same level.
 					array( $levels[ $i[1] ], $order[ $i[0] ] ?? 999, $i[0], $title, $pid ),
@@ -231,7 +255,7 @@ class CATALOGCHECKUP_Admin {
 							'style' => 'own',
 						),
 						array(
-							'text'  => CATALOGCHECKUP_Check::message( $i ),
+							'text'  => $texts[ $i[0] ],
 							'style' => 'own',
 						),
 						'' === $edit ? '' : array(
@@ -384,7 +408,7 @@ class CATALOGCHECKUP_Admin {
 		$paged = min( $paged, $pages );
 		$rows  = array_slice( $rows, ( $paged - 1 ) * $per, $per, true );
 		if ( $rows ) {
-			_prime_post_caches( array_keys( $rows ), false, false );
+			_prime_post_caches( array_keys( $rows ), false, true );
 		}
 		?>
 		<div class="wrap catalogcheckup-wrap">
@@ -462,7 +486,7 @@ class CATALOGCHECKUP_Admin {
 					<?php foreach ( $rows as $pid => $r ) : ?>
 						<?php
 						$title = get_the_title( $pid );
-						$title = '' !== $title ? $title : '#' . $pid;
+						$title = CATALOGCHECKUP_Rules::has_text( $title ) ? $title : '#' . $pid;
 						$edit  = (string) get_edit_post_link( $pid );
 						?>
 						<tr>
@@ -794,6 +818,7 @@ class CATALOGCHECKUP_Admin {
 		self::guard();
 		$ids = isset( $_POST['ids'] ) ? array_slice( array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_POST['ids'] ) ) ) ) ), 0, self::BATCH ) : array();
 		$bad = 0;
+		CATALOGCHECKUP_Check::look_up_names( $ids );
 		foreach ( $ids as $pid ) {
 			if ( ! current_user_can( 'edit_post', $pid ) ) {
 				continue;

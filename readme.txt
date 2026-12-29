@@ -4,7 +4,7 @@ Tags: woocommerce, products, catalog, audit, persian
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,7 @@ Warnings (the product sells worse or looks unfinished):
 * Some variations have no price, so customers cannot pick them.
 * A sale that ended but the product is still sold at the sale price (usually WP-Cron not running).
 * An empty grouped product.
+* No name, or a name of only spaces or HTML tags.
 * No product image, or an image that was deleted from the Media Library.
 * No category, or only "Uncategorized".
 * No description at all.
@@ -92,6 +93,11 @@ The stored results (one hidden field per product), the time of the last check an
 1. The report: counts per issue type, then the products that need attention.
 
 == Changelog ==
+
+= 1.7.0 =
+* New warning: a published product without a name. A name of only spaces or HTML tags counts as empty too. The report and the Excel file show the product ID (#123) for these products.
+* Much faster in big shops: the search for products with the same name runs once per batch instead of once per product.
+* The report and the Excel file need much less memory in big shops.
 
 = 1.6.0 =
 * New: "Download for Excel". The report as an Excel file (.xlsx) with one row per thing found, problems first, and links to edit and view each product. You can filter it, print it or send it to someone. Hidden tips are left out.

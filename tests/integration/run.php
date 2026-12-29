@@ -517,6 +517,73 @@ foreach ( CATALOGCHECKUP_Admin::hidden() as $code ) {
 	CATALOGCHECKUP_Admin::set_hidden( $code, false );
 }
 
+// No name. WordPress may clean a name on save, so the odd ones go straight into the database, like an import does.
+$p = new WC_Product_Simple();
+$p->set_name( 'CCU no name ' . wp_rand() );
+$p->set_status( 'publish' );
+$p->set_regular_price( '100' );
+$p->set_description( 'A product with a description but no name.' );
+$nameless = catalogcheckup_save( $p );
+catalogcheckup_ok( ! in_array( 'no_name', catalogcheckup_codes( $nameless ), true ), 'a named product has no name warning' );
+foreach ( array( '', '   ', '<b></b>', "\u{00A0}", '&nbsp;' ) as $name ) {
+	$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_title' => $name ), array( 'ID' => $nameless ) );
+	clean_post_cache( $nameless );
+	$codes = catalogcheckup_codes( $nameless );
+	catalogcheckup_ok( 1 === count( array_keys( $codes, 'no_name', true ) ) && ! in_array( 'same_name', $codes, true ), 'no name: ' . wp_json_encode( $name ), $codes );
+	catalogcheckup_ok( false !== strpos( catalogcheckup_report( array( $nameless ) ), '<bdi>#' . $nameless . '</bdi>' ), 'no name: the report shows the product ID, ' . wp_json_encode( $name ) );
+	catalogcheckup_ok( '#' . $nameless === catalogcheckup_rows( array( $nameless ) )[0][1], 'no name: so does the Excel file, ' . wp_json_encode( $name ) );
+}
+// Code that gives its own facts and knows nothing about names must not cause a warning.
+$own_facts = static function ( $f ) {
+	unset( $f['name'] );
+	return $f;
+};
+add_filter( 'catalogcheckup_product_facts', $own_facts );
+catalogcheckup_ok( ! in_array( 'no_name', catalogcheckup_codes( $nameless ), true ), 'no name: other code that leaves the name out gets no warning' );
+remove_filter( 'catalogcheckup_product_facts', $own_facts );
+
+// A batch looks all names up at once. It must find exactly what a search per product finds.
+$name_ids = array();
+$run_id   = wp_rand();
+foreach ( array( "CCU batch A $run_id", "CCU batch A $run_id", "CCU batch B $run_id", "ccu BATCH b $run_id", "CCU batch C $run_id", "CCU batch D 1 $run_id", "CCU batch D ۱ $run_id", "CCU caf\u{00E9} $run_id", "CCU cafe $run_id", "CCU quote's \"x\" $run_id" ) as $name ) {
+	$p = new WC_Product_Simple();
+	$p->set_name( $name );
+	$p->set_status( 'publish' );
+	$p->set_regular_price( '10' );
+	$name_ids[] = catalogcheckup_save( $p );
+}
+$found_names = static function () use ( $name_ids ) {
+	$out = array();
+	foreach ( $name_ids as $id ) {
+		$out[ $id ] = array();
+		foreach ( CATALOGCHECKUP_Check::check( $id )['issues'] as $i ) {
+			if ( 'same_name' === $i[0] ) {
+				$out[ $id ] = $i[2];
+			}
+		}
+	}
+	return $out;
+};
+CATALOGCHECKUP_Check::look_up_names( array() );
+$one_by_one = $found_names();
+CATALOGCHECKUP_Check::look_up_names( $name_ids );
+catalogcheckup_ok( $one_by_one === $found_names(), 'same name: a batch finds what single searches find', $one_by_one );
+CATALOGCHECKUP_Check::look_up_names( array_slice( $name_ids, 1, 3 ) );
+catalogcheckup_ok( $one_by_one === $found_names(), 'same name: also when the other product is in another batch' );
+catalogcheckup_ok( 1 === $one_by_one[ $name_ids[0] ][0] && array() === $one_by_one[ $name_ids[4] ], 'same name: twins are found, a name of its own is not' );
+CATALOGCHECKUP_Check::look_up_names( array( $name_ids[4], $name_ids[9] ) );
+$text = '';
+$log  = static function ( $sql ) use ( &$text ) {
+	$text .= $sql . "\n";
+	return $sql;
+};
+add_filter( 'query', $log );
+CATALOGCHECKUP_Check::check( $name_ids[4] );
+CATALOGCHECKUP_Check::check( $name_ids[9] );
+remove_filter( 'query', $log );
+catalogcheckup_ok( ! preg_match( '/^\s*SELECT.*post_title = /mis', $text ), 'same name: no search per product after a batch search' );
+CATALOGCHECKUP_Check::look_up_names( array() );
+
 // Nothing needs attention: the report says so.
 $h = catalogcheckup_report( $tips );
 catalogcheckup_ok( false !== strpos( $h, 'None of the checked products needs attention' ), 'report: says when nothing needs attention' );
