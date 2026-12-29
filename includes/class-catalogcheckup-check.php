@@ -190,6 +190,51 @@ class CATALOGCHECKUP_Check {
 	}
 
 	/**
+	 * Products of this batch that share their name with no other product: product ID => name.
+	 *
+	 * @var array<int, string>
+	 */
+	private static $unique_names = array();
+
+	/**
+	 * Find the products of a batch that have a name of their own, with one search for all of them.
+	 *
+	 * Searching by name reads through all products, so one search per product makes a big shop
+	 * very slow. The others are left to same_name_others(), which searches for each of them.
+	 *
+	 * @param int[] $ids Product IDs.
+	 */
+	public static function look_up_names( array $ids ) {
+		global $wpdb;
+		self::$unique_names = array();
+		_prime_post_caches( $ids, true, true );
+		$names = array();
+		foreach ( $ids as $id ) {
+			$name = (string) get_post_field( 'post_title', $id, 'raw' );
+			if ( '' !== trim( $name ) ) {
+				$names[ (int) $id ] = $name;
+			}
+		}
+		if ( ! $names ) {
+			return;
+		}
+		// Grouped by the database, because it decides which names are the same (it may ignore capitals and accents).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$groups = $wpdb->get_results(
+			$wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- only %s placeholders are put in.
+				"SELECT MIN(ID) AS id, COUNT(*) AS products FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' AND post_title IN (" . implode( ',', array_fill( 0, count( $names ), '%s' ) ) . ') GROUP BY post_title',
+				array_values( $names )
+			)
+		);
+		foreach ( (array) $groups as $group ) {
+			if ( 1 === (int) $group->products && isset( $names[ (int) $group->id ] ) ) {
+				self::$unique_names[ (int) $group->id ] = $names[ (int) $group->id ];
+			}
+		}
+	}
+
+	/**
 	 * Other published products with exactly the same name (up to 5): the SKU of each, or "#ID" without one.
 	 *
 	 * @param WC_Product $product Product.
@@ -198,6 +243,9 @@ class CATALOGCHECKUP_Check {
 	private static function same_name_others( $product ) {
 		$name = (string) $product->get_name( 'edit' );
 		if ( ! CATALOGCHECKUP_Rules::has_text( $name ) ) {
+			return array();
+		}
+		if ( isset( self::$unique_names[ $product->get_id() ] ) && self::$unique_names[ $product->get_id() ] === $name ) {
 			return array();
 		}
 		$ids = get_posts(
