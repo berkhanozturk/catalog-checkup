@@ -1,10 +1,41 @@
 # Catalog Checkup for WooCommerce
 
-Finds the products in your shop that need fixing: no price, a buy button with no link, a sale price that is not lower, no image, stock that does not add up, and more. Click one button and see what to fix first.
+[![Latest release](https://img.shields.io/github/v/release/kiajahan/catalog-checkup)](https://github.com/kiajahan/catalog-checkup/releases/latest)
+[![Tests](https://github.com/kiajahan/catalog-checkup/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/kiajahan/catalog-checkup/actions/workflows/tests.yml)
+[![License GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](LICENSE)
 
-It reads **only your own WooCommerce data**. It visits no website, sends nothing anywhere and changes nothing. There is no account and no paid version.
+Find WooCommerce products customers cannot buy. Catalog Checkup flags missing prices, broken buy links and invalid discounts, then groups the results by urgency.
+
+[Install](#install) · [Read the report](#read-the-report) · [All checks](#what-it-checks) · [Add a custom check](#add-your-own-check)
+
+![A catalog scan finds three urgent problems. The report links directly to a ceramic bowl set with no price.](.github/media/demo.gif)
+
+The checks run locally on your WooCommerce data. They leave product details unchanged and send no catalog data to external services. No account is required. All features are free.
+
+## Install
+
+Requires WordPress 6.5+, WooCommerce 8.0+ and PHP 7.4+.
+
+1. [Open the latest release](https://github.com/kiajahan/catalog-checkup/releases/latest) and download `catalog-checkup-<version>.zip` under **Assets**.
+2. In WordPress, go to **Plugins → Add New → Upload Plugin**, select the ZIP, install it and activate the plugin.
+3. Open **WooCommerce → Catalog Checkup** and click **Check all products**.
+
+Available in English and Persian (فارسی), with right-to-left support.
+
+## Read the report
+
+Start with **Problems**. For example, WooCommerce hides the purchase button on a product with no price. Choose **Edit product**, enter the price and save. Catalog Checkup checks the product again when you save it.
+
+Work through **Warnings** next. You can hide individual **Tips** and restore them later. Problems and warnings always stay visible.
+
+Use **Download for Excel** to share an `.xlsx` file with one row per finding and links back to the products.
+
+<details>
+<summary>View the full sample report</summary>
 
 ![The report: how the shop is doing, what was found by urgency, then the products to fix](docs/screenshots/report.png)
+
+</details>
 
 ## What it checks
 
@@ -27,21 +58,9 @@ It reads **only your own WooCommerce data**. It visits no website, sends nothing
 
 - A very short description, an image without alternative text, no SKU, the same name as another product, a buy button that goes to a search page, or an external product with no price
 
-A tip that does not matter for your shop can be hidden, and shown again later. Problems and warnings always stay visible.
-
-**Download for Excel** gives you the report as an `.xlsx` file, with one row per thing found and links to each product, to filter, print or send to someone.
-
-After the first check, a product is checked again each time you save it. Nothing runs for your visitors.
+After the first scan, checks run when you save a product. Visitors never trigger a scan.
 
 Prefer to look by hand first? Read [5 WooCommerce product mistakes that quietly cost you sales](docs/5-woocommerce-product-mistakes.md).
-
-## Install
-
-1. Download the latest `catalog-checkup-x.y.z.zip` from [Releases](https://github.com/kiajahan/catalog-checkup/releases).
-2. In WordPress, go to **Plugins → Add New → Upload Plugin**, choose the zip and activate it.
-3. Go to **WooCommerce → Catalog Checkup** and click **Check all products**.
-
-Needs WordPress 6.5+, PHP 7.4+ and WooCommerce 8.0+. In English and Persian (فارسی), with right-to-left screens.
 
 ## Add your own check
 
